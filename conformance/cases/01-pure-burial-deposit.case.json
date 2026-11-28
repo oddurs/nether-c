@@ -1,0 +1,72 @@
+{
+  "id": "01-pure-burial-deposit",
+  "spec": [
+    "spec/07-ledger.md#731-node-encoding",
+    "spec/08-rites.md#82-bury",
+    "spec/08-rites.md#821-burying-what-is-already-buried",
+    "spec/08-rites.md#84-lamp"
+  ],
+  "description": "Pure burial produces a depth-0 trace with zero holes, preserves deposit order and repeats in lamp, and remembers identical burials.",
+  "files": {
+    "pure.nc": "@source"
+  },
+  "steps": [
+    {
+      "name": "initial_bury",
+      "args": ["bury", "pure.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn_is_cairn": true,
+          "source_is_cairn": true,
+          "residue_is_cairn": true,
+          "depth": 0,
+          "holes_len": 0,
+          "remembered": false
+        }
+      },
+      "capture": {
+        "trace": "cairn",
+        "source": "source",
+        "residue": "residue"
+      }
+    },
+    {
+      "name": "lamp_json_preserves_order_and_repeats",
+      "args": ["lamp", "$trace", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$trace",
+          "shows": "alpha\ntick\ntick\nomega\n"
+        }
+      }
+    },
+    {
+      "name": "lamp_text_exact",
+      "args": ["lamp", "$trace"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "stdout_exact": "alpha\ntick\ntick\nomega\n"
+      }
+    },
+    {
+      "name": "second_bury_matches_cairn",
+      "args": ["bury", "pure.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$trace",
+          "source": "$source",
+          "residue": "$residue",
+          "depth": 0,
+          "holes_len": 0
+        }
+      }
+    }
+  ]
+}

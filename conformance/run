@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""
+conformance — portable, language-agnostic conformance suite for Nether C.
+
+Tests any conforming `nether` binary against:
+  1. Frozen §7.1 / §7.1.1 / §7.2 / §7.3.1 canonical encoding vectors
+     (`conformance/vectors/encoding.json`), including negative decoder checks
+     and tampered-object verification.
+  2. Portable black-box CLI rite cases (`conformance/cases/*.case.json`).
+  3. Worked real-world examples (`examples/*.nc`).
+
+Usage:
+    python3 conformance/run [--bin PATH] [--only encoding|cases|examples] [--verbose]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFORMANCE_DIR = Path(__file__).resolve().parent
+VECTORS_PATH = CONFORMANCE_DIR / "vectors" / "encoding.json"
+CASES_DIR = CONFORMANCE_DIR / "cases"
+EXAMPLES_DIR = ROOT / "examples"
+
+CAIRN_RE = re.compile(r"^[0-9a-f]{64}$")
+VAR_RE = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def default_binary() -> Path:
+    for rel in ("target/debug/nether", "target/release/nether"):
+        cand = ROOT / rel
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand
+    raise SystemExit(
+        "conformance: no `nether` binary found; pass --bin /path/to/nether "
+        "or build one with `scripts/task build`"
+    )
+
+
+def clean_env(store: Path) -> dict[str, str]:
+    env = {
+        k: os.environ[k]
+        for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL")
+        if k in os.environ
+    }
+    env["NETHER_STORE"] = str(store)
+    return env
+
+
+def invoke(
+    exe: Path, args: list[str], *, cwd: Path, store: Path
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(exe)] + args,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        env=clean_env(store),
+    )
+
+
+def place_object(store: Path, cairn: str, raw: bytes) -> None:
+    obj = store / "objects" / cairn[:2] / cairn[2:]
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    obj.write_bytes(raw)
+
+
+def parse_json_stdout(proc: subprocess.CompletedProcess[str], label: str) -> Any:
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise AssertionError(
+            f"{label}: expected JSON stdout, got {exc}\n"
+            f"  stdout: {proc.stdout!r}\n  stderr: {proc.stderr!r}"
+        ) from exc
+
+
+# ── 1. Frozen encoding vectors (§7.1, §7.1.1, §7.2, §7.3.1) ─────────────────
+
+
+def run_encoding_vectors(exe: Path, verbose: bool) -> tuple[int, list[str]]:
+    doc = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))
+    failures: list[str] = []
+    passed = 0
+
+    with tempfile.TemporaryDirectory(prefix="nether-conformance-enc-") as tmp:
+        work = Path(tmp)
+
+        # Valid §7.1 values
+        for vec in doc["values"]:
+            vid = f"encoding/value/{vec['id']}"
+            raw = bytes.fromhex(vec["bytes"])
+            cairn = vec["cairn"]
+            try:
+                assert CAIRN_RE.match(cairn), f"malformed cairn in vector: {cairn}"
+                store = work / f"val-{vec['id']}"
+                place_object(store, cairn, raw)
+                proc = invoke(exe, ["cairn", "--verify", cairn, "--json"], cwd=work, store=store)
+                assert proc.returncode == 0, f"exit {proc.returncode}: {proc.stderr}"
+                assert proc.stderr == "", f"unexpected stderr: {proc.stderr!r}"
+                data = parse_json_stdout(proc, vid)
+                assert data.get("holds") is True, f"holds != true: {data}"
+                assert data.get("cairn") == cairn, f"cairn mismatch: {data}"
+                assert data.get("kind") == "value", f"kind mismatch: {data}"
+                assert data.get("bytes") == len(raw), f"bytes length mismatch: {data}"
+
+                # For Bytes vectors, also verify `nether cairn <file> --json` directly.
+                if "file_bytes" in vec:
+                    payload = bytes.fromhex(vec["file_bytes"])
+                    fpath = work / f"{vec['id']}.bin"
+                    fpath.write_bytes(payload)
+                    fproc = invoke(exe, ["cairn", str(fpath), "--json"], cwd=work, store=store)
+                    assert fproc.returncode == 0, f"cairn <file> exit {fproc.returncode}: {fproc.stderr}"
+                    fdata = parse_json_stdout(fproc, f"{vid} (file)")
+                    assert fdata.get("cairn") == cairn, f"file cairn mismatch: {fdata}"
+                    assert fdata.get("bytes") == len(payload), f"file bytes mismatch: {fdata}"
+
+                passed += 1
+                if verbose:
+                    print(f"  ok   {vid}")
+            except AssertionError as exc:
+                failures.append(f"{vid}: {exc}")
+
+        # Valid §7.3.1 nodes
+        for vec in doc["nodes"]:
+            nid = f"encoding/node/{vec['id']}"
+            raw = bytes.fromhex(vec["bytes"])
+            cairn = vec["cairn"]
+            try:
+                assert CAIRN_RE.match(cairn), f"malformed cairn in vector: {cairn}"
+                store = work / f"node-{vec['id']}"
+                place_object(store, cairn, raw)
+                proc = invoke(exe, ["cairn", "--verify", cairn, "--json"], cwd=work, store=store)
+                assert proc.returncode == 0, f"exit {proc.returncode}: {proc.stderr}"
+                assert proc.stderr == "", f"unexpected stderr: {proc.stderr!r}"
+                data = parse_json_stdout(proc, nid)
+                assert data.get("holds") is True, f"holds != true: {data}"
+                assert data.get("cairn") == cairn, f"cairn mismatch: {data}"
+                assert data.get("kind") == "node", f"kind mismatch: {data}"
+                assert data.get("bytes") == len(raw), f"bytes length mismatch: {data}"
+
+                passed += 1
+                if verbose:
+                    print(f"  ok   {nid}")
+            except AssertionError as exc:
+                failures.append(f"{nid}: {exc}")
+
+        # Invalid §7.1.1 / §7.3.1 byte sequences (MUST reject)
+        for vec in doc["invalid"]:
+            iid = f"encoding/invalid/{vec['id']}"
+            raw = bytes.fromhex(vec["bytes"])
+            slot = hashlib.sha256(raw + vec["id"].encode("utf-8")).hexdigest()
+            try:
+                store = work / f"inv-{vec['id']}"
+                place_object(store, slot, raw)
+                proc = invoke(exe, ["cairn", "--verify", slot, "--json"], cwd=work, store=store)
+                assert proc.returncode != 0, f"decoder accepted invalid bytes ({vec['reason']})"
+                data = parse_json_stdout(proc, iid)
+                assert data.get("holds") is False, f"expected holds=false: {data}"
+
+                passed += 1
+                if verbose:
+                    print(f"  ok   {iid}")
+            except AssertionError as exc:
+                failures.append(f"{iid}: {exc}")
+
+        # Tampered-byte detection (§7.5.1): valid Bool(true) stored under Bool(false)'s cairn.
+        tid = "encoding/corrupt/tampered_valid_bytes"
+        try:
+            b_false = next(v for v in doc["values"] if v["id"] == "bool_false")
+            b_true = next(v for v in doc["values"] if v["id"] == "bool_true")
+            store = work / "corrupt-tamper"
+            place_object(store, b_false["cairn"], bytes.fromhex(b_true["bytes"]))
+            proc = invoke(
+                exe, ["cairn", "--verify", b_false["cairn"], "--json"], cwd=work, store=store
+            )
+            assert proc.returncode != 0, "accepted tampered bytes under wrong cairn"
+            data = parse_json_stdout(proc, tid)
+            assert data.get("holds") is False, f"expected holds=false: {data}"
+            assert b_true["cairn"] in data.get("why", ""), (
+                f"§8.5 verify should name actual hash {b_true['cairn']}: {data}"
+            )
+            passed += 1
+            if verbose:
+                print(f"  ok   {tid}")
+        except AssertionError as exc:
+            failures.append(f"{tid}: {exc}")
+
+    return passed, failures
+
+
+# ── 2. Black-box CLI conformance cases ──────────────────────────────────────
+
+
+def subst(value: Any, bindings: dict[str, str]) -> Any:
+    if isinstance(value, str):
+        def repl(m: re.Match[str]) -> str:
+            key = m.group(1)
+            if key not in bindings:
+                raise AssertionError(f"unbound variable ${key}")
+            return bindings[key]
+        return VAR_RE.sub(repl, value)
+    if isinstance(value, list):
+        return [subst(item, bindings) for item in value]
+    if isinstance(value, dict):
+        return {k: subst(v, bindings) for k, v in value.items()}
+    return value
+
+
+def lookup_path(obj: Any, dotted: str) -> Any:
+    cur = obj
+    for part in dotted.split("."):
+        if isinstance(cur, list):
+            idx = int(part)
+            if idx < 0 or idx >= len(cur):
+                raise AssertionError(f"JSON path {dotted!r}: index {idx} out of range ({len(cur)})")
+            cur = cur[idx]
+        elif isinstance(cur, dict):
+            if part not in cur:
+                raise AssertionError(f"JSON path {dotted!r}: missing key {part!r} in {cur!r}")
+            cur = cur[part]
+        else:
+            raise AssertionError(f"JSON path {dotted!r}: cannot descend into {cur!r}")
+    return cur
+
+
+def check_json_assertions(data: Any, spec: dict[str, Any], bindings: dict[str, str], label: str) -> None:
+    for raw_key, raw_want in spec.items():
+        want = subst(raw_want, bindings)
+        if raw_key.endswith("_len"):
+            actual = lookup_path(data, raw_key[:-4])
+            assert isinstance(actual, list), f"{label}: {raw_key} target is not a list: {actual!r}"
+            assert len(actual) == want, f"{label}: len({raw_key[:-4]}) == {len(actual)}, expected {want}"
+        elif raw_key.endswith("_is_cairn"):
+            actual = lookup_path(data, raw_key[:-9])
+            ok = isinstance(actual, str) and bool(CAIRN_RE.match(actual))
+            assert ok == bool(want), f"{label}: {raw_key[:-9]} = {actual!r} is_cairn={ok}, expected {want}"
+        elif raw_key.endswith("_gt"):
+            actual = lookup_path(data, raw_key[:-3])
+            assert actual > want, f"{label}: {raw_key[:-3]} = {actual!r}, expected > {want!r}"
+        elif raw_key.endswith("_gte"):
+            actual = lookup_path(data, raw_key[:-4])
+            assert actual >= want, f"{label}: {raw_key[:-4]} = {actual!r}, expected >= {want!r}"
+        else:
+            actual = lookup_path(data, raw_key)
+            assert actual == want, f"{label}: {raw_key} = {actual!r}, expected {want!r}"
+
+
+def run_case_file(exe: Path, case_path: Path) -> None:
+    case = json.loads(case_path.read_text(encoding="utf-8"))
+    cid = case["id"]
+    nc_path = case_path.with_name(case_path.name.removesuffix(".case.json") + ".nc")
+
+    with tempfile.TemporaryDirectory(prefix=f"nether-conformance-{cid}-") as tmp:
+        work = Path(tmp) / "work"
+        stores_root = Path(tmp) / "stores"
+        work.mkdir(parents=True)
+        stores_root.mkdir(parents=True)
+
+        for rel, content in case.get("files", {}).items():
+            dest = work / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if content == "@source":
+                assert nc_path.is_file(), f"{cid}: missing paired source file {nc_path.name}"
+                dest.write_bytes(nc_path.read_bytes())
+            else:
+                dest.write_text(content, encoding="utf-8")
+
+        bindings: dict[str, str] = {}
+        for idx, step in enumerate(case["steps"], start=1):
+            label = f"{cid} step {idx} ({step.get('name', 'unnamed')})"
+            op = step.get("op")
+            if op == "write_file":
+                target = work / step["path"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(step["content"], encoding="utf-8")
+                continue
+            if op == "delete_file":
+                (work / step["path"]).unlink()
+                continue
+            if op == "assert":
+                if "equals" in step:
+                    a, b = subst(step["equals"], bindings)
+                    assert a == b, f"{label}: expected {a!r} == {b!r}"
+                if "not_equals" in step:
+                    a, b = subst(step["not_equals"], bindings)
+                    assert a != b, f"{label}: expected {a!r} != {b!r}"
+                continue
+
+            args = subst(step["args"], bindings)
+            store = stores_root / step.get("store", "default")
+            proc = invoke(exe, args, cwd=work, store=store)
+            assert proc.returncode != 101, f"{label}: binary panicked (exit 101):\n{proc.stderr}"
+
+            expect = step.get("expect", {})
+            if "exit" in expect:
+                assert proc.returncode == expect["exit"], (
+                    f"{label}: exit {proc.returncode}, expected {expect['exit']}\n"
+                    f"  args: {args}\n  stdout: {proc.stdout!r}\n  stderr: {proc.stderr!r}"
+                )
+            if expect.get("exit_nonzero"):
+                assert proc.returncode != 0, f"{label}: expected non-zero exit, got 0"
+            if expect.get("stdout_empty"):
+                assert proc.stdout == "", f"{label}: expected empty stdout, got {proc.stdout!r}"
+            if expect.get("stderr_empty"):
+                assert proc.stderr == "", f"{label}: expected empty stderr, got {proc.stderr!r}"
+            if "stdout_exact" in expect:
+                want_out = subst(expect["stdout_exact"], bindings)
+                assert proc.stdout == want_out, (
+                    f"{label}: stdout mismatch\n  expected: {want_out!r}\n  actual:   {proc.stdout!r}"
+                )
+            for needle in expect.get("stdout_contains", []):
+                needle = subst(needle, bindings)
+                assert needle in proc.stdout, f"{label}: {needle!r} not in stdout {proc.stdout!r}"
+            for needle in expect.get("stderr_contains", []):
+                needle = subst(needle, bindings)
+                assert needle in proc.stderr, f"{label}: {needle!r} not in stderr {proc.stderr!r}"
+
+            parsed = None
+            if "json" in expect or "capture" in step:
+                parsed = parse_json_stdout(proc, label)
+            if "json" in expect:
+                check_json_assertions(parsed, expect["json"], bindings, label)
+            for var, path in step.get("capture", {}).items():
+                val = lookup_path(parsed, path)
+                bindings[var] = str(val)
+
+
+def run_cases(exe: Path, verbose: bool) -> tuple[int, list[str]]:
+    case_files = sorted(CASES_DIR.glob("*.case.json"))
+    assert case_files, f"no conformance cases found in {CASES_DIR}"
+    passed = 0
+    failures: list[str] = []
+    for path in case_files:
+        try:
+            run_case_file(exe, path)
+            passed += 1
+            if verbose:
+                print(f"  ok   case/{path.name.removesuffix('.case.json')}")
+        except AssertionError as exc:
+            failures.append(f"case/{path.name}: {exc}")
+    return passed, failures
+
+
+# ── 3. Worked real-world examples (`examples/*.nc`) ─────────────────────────
+
+
+def verify_hello_deposit(exe: Path, work: Path, store: Path) -> None:
+    src = EXAMPLES_DIR / "hello-deposit.nc"
+    p = invoke(exe, ["bury", str(src), "--json"], cwd=work, store=store)
+    assert p.returncode == 0, p.stderr
+    b = parse_json_stdout(p, "hello-deposit bury")
+    assert b["depth"] == 0 and b["holes"] == []
+    lp = invoke(exe, ["lamp", b["cairn"]], cwd=work, store=store)
+    assert lp.returncode == 0, lp.stderr
+    assert lp.stdout == "=== nether-c ===\nstratum: 0 (pure)\nholes:   0\n", lp.stdout
+    sp = invoke(exe, ["strata", b["cairn"], "--json"], cwd=work, store=store)
+    assert sp.returncode == 0 and parse_json_stdout(sp, "hello-deposit strata")["replayable"] is True
+
+
+def verify_two_worlds_config(exe: Path, work: Path, store: Path) -> None:
+    src = EXAMPLES_DIR / "two-worlds-config.nc"
+    p = invoke(exe, ["bury", str(src), "--json"], cwd=work, store=store)
+    assert p.returncode == 0, p.stderr
+    base = parse_json_stdout(p, "two-worlds bury")
+    assert base["depth"] == 2 and len(base["holes"]) == 1
+
+    def exhume_env(decl: str) -> tuple[str, str]:
+        ep = invoke(
+            exe,
+            [
+                "exhume", base["cairn"],
+                "--grant", "env",
+                "--declare", decl,
+                "--clock", "0",
+                "--target", "x86_64-unknown-linux-gnu",
+                "--json",
+            ],
+            cwd=work,
+            store=store,
+        )
+        assert ep.returncode == 0, ep.stderr
+        ex = parse_json_stdout(ep, f"two-worlds {decl}")
+        assert ex["was_it"] == "sealed" and ex["holes"] == 0
+        rp = invoke(exe, ["exhume", ex["sealed"], "--replay", "--json"], cwd=work, store=store)
+        assert rp.returncode == 0 and parse_json_stdout(rp, f"replay {decl}")["identical"] is True
+        lp = invoke(exe, ["lamp", ex["sealed"]], cwd=work, store=store)
+        assert lp.returncode == 0, lp.stderr
+        return ex["sealed"], lp.stdout
+
+    c_stg, out_stg = exhume_env("ENV=staging")
+    c_prod, out_prod = exhume_env("ENV=prod")
+    c_dev, out_dev = exhume_env("ENV=")
+    assert len({c_stg, c_prod, c_dev}) == 3, "staging, prod, and unset dev must produce distinct cairns"
+    assert out_stg == "env=staging\nlog_level=debug\nretries=1\n", out_stg
+    assert out_prod == "env=prod\nlog_level=warn\nretries=5\n", out_prod
+    assert out_dev == "env=dev\nlog_level=debug\nretries=1\n", out_dev
+
+
+def verify_graft_pipeline(exe: Path, work: Path, store: Path) -> None:
+    src = EXAMPLES_DIR / "graft-pipeline.nc"
+    (work / "payload.txt").write_text("release-v1", encoding="utf-8")
+    p = invoke(exe, ["bury", str(src), "--json"], cwd=work, store=store)
+    assert p.returncode == 0, p.stderr
+    base = parse_json_stdout(p, "graft-pipeline bury")
+    assert base["depth"] == 3 and len(base["holes"]) == 1
+    hole = base["holes"][0]["cairn"]
+
+    e1 = parse_json_stdout(
+        invoke(exe, ["exhume", base["cairn"], "--grant", "disk", "--root", ".", "--json"], cwd=work, store=store),
+        "graft-pipeline exhume v1",
+    )
+    assert e1["was_it"] == "sealed" and e1["holes"] == 0
+
+    (work / "payload.txt").write_text("release-v2", encoding="utf-8")
+    e2 = parse_json_stdout(
+        invoke(exe, ["exhume", base["cairn"], "--grant", "disk", "--root", ".", "--json"], cwd=work, store=store),
+        "graft-pipeline exhume v2",
+    )
+    ans2 = e2["answered"][0]["answer"]
+
+    gp = invoke(
+        exe, ["graft", base["cairn"], "--replace", hole, "--with", ans2, "--json"], cwd=work, store=store
+    )
+    assert gp.returncode == 0, gp.stderr
+    gr = parse_json_stdout(gp, "graft-pipeline graft")
+    assert gr["grafted"] == e2["sealed"], f"grafted {gr['grafted']} != exhumed {e2['sealed']}"
+    assert gr["reused"] > 0, f"expected reused > 0, got {gr}"
+
+    lp = invoke(exe, ["lamp", gr["grafted"]], cwd=work, store=store)
+    assert lp.returncode == 0, lp.stderr
+    assert lp.stdout == "pipeline: v1\n[payload]\nrelease-v2\n[/payload]\n", lp.stdout
+
+
+def verify_orpheus_boundary(exe: Path, work: Path, store: Path) -> None:
+    src = EXAMPLES_DIR / "orpheus-boundary.nc"
+    p = invoke(exe, ["bury", str(src), "--json"], cwd=work, store=store)
+    assert p.returncode == 0, p.stderr
+    base = parse_json_stdout(p, "orpheus-boundary bury")
+    assert base["depth"] == 2 and len(base["holes"]) == 1
+
+    ep = invoke(
+        exe,
+        [
+            "exhume", base["cairn"],
+            "--grant", "env",
+            "--declare", "API_KEY=topsecret",
+            "--clock", "0",
+            "--target", "x86_64-unknown-linux-gnu",
+            "--json",
+        ],
+        cwd=work,
+        store=store,
+    )
+    assert ep.returncode == 0, ep.stderr
+    ex = parse_json_stdout(ep, "orpheus-boundary exhume")
+    assert ex["was_it"] == "sealed" and ex["holes"] == 0
+
+    lp = invoke(exe, ["lamp", ex["sealed"]], cwd=work, store=store)
+    assert lp.returncode == 0, lp.stderr
+    lines = lp.stdout.splitlines()
+    assert len(lines) == 2, f"unexpected lamp output: {lp.stdout!r}"
+    assert lines[0].startswith("witness=") and CAIRN_RE.match(lines[0].removeprefix("witness="))
+    assert lines[1] == "secret_present=true", lines[1]
+
+
+EXAMPLE_CHECKS = {
+    "hello-deposit.nc": verify_hello_deposit,
+    "two-worlds-config.nc": verify_two_worlds_config,
+    "graft-pipeline.nc": verify_graft_pipeline,
+    "orpheus-boundary.nc": verify_orpheus_boundary,
+}
+
+
+def run_examples(exe: Path, verbose: bool) -> tuple[int, list[str]]:
+    found = sorted(p.name for p in EXAMPLES_DIR.glob("*.nc"))
+    failures: list[str] = []
+    passed = 0
+
+    for name in found:
+        if name not in EXAMPLE_CHECKS:
+            failures.append(f"examples/{name}: no conformance verifier registered")
+
+    for name, fn in EXAMPLE_CHECKS.items():
+        if not (EXAMPLES_DIR / name).is_file():
+            failures.append(f"examples/{name}: file is missing")
+            continue
+        with tempfile.TemporaryDirectory(prefix="nether-conformance-ex-") as tmp:
+            work = Path(tmp) / "work"
+            store = Path(tmp) / ".nether"
+            work.mkdir(parents=True)
+            try:
+                fn(exe, work, store)
+                passed += 1
+                if verbose:
+                    print(f"  ok   examples/{name}")
+            except AssertionError as exc:
+                failures.append(f"examples/{name}: {exc}")
+
+    return passed, failures
+
+
+# ── main ────────────────────────────────────────────────────────────────────
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run the portable Nether C conformance suite against any `nether` binary."
+    )
+    parser.add_argument(
+        "--bin",
+        dest="binary",
+        type=Path,
+        default=None,
+        help="Path to the `nether` executable (defaults to target/debug/nether or target/release/nether).",
+    )
+    parser.add_argument(
+        "--only",
+        choices=("encoding", "cases", "examples"),
+        default=None,
+        help="Run only one section of the suite.",
+    )
+    parser.add_argument(
+        "--verbose", "-v", action="store_true", help="Print every passing vector, case, and example."
+    )
+    opts = parser.parse_args(argv)
+
+    exe = opts.binary.resolve() if opts.binary is not None else default_binary()
+    if not exe.is_file() or not os.access(exe, os.X_OK):
+        print(f"conformance: binary is not executable: {exe}", file=sys.stderr)
+        return 2
+
+    sections = [opts.only] if opts.only else ["encoding", "cases", "examples"]
+    counts: dict[str, int] = {}
+    all_failures: list[str] = []
+
+    if "encoding" in sections:
+        n, errs = run_encoding_vectors(exe, opts.verbose)
+        counts["encoding"] = n
+        all_failures.extend(errs)
+    if "cases" in sections:
+        n, errs = run_cases(exe, opts.verbose)
+        counts["cases"] = n
+        all_failures.extend(errs)
+    if "examples" in sections:
+        n, errs = run_examples(exe, opts.verbose)
+        counts["examples"] = n
+        all_failures.extend(errs)
+
+    for err in all_failures:
+        print(f"FAIL  {err}", file=sys.stderr)
+
+    parts = [f"{counts[k]} {k}" for k in sections]
+    if all_failures:
+        print(
+            f"conformance: {len(all_failures)} failure(s) ({', '.join(parts)} passed)",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"conformance: {', '.join(parts)} passed ({exe.name})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

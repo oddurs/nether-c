@@ -1,0 +1,138 @@
+{
+  "id": "04-two-worlds-declare",
+  "spec": [
+    "spec/08-rites.md#831-declaring-an-environment",
+    "spec/09-prelude.md#94-stratum-2-env"
+  ],
+  "description": "One base trace exhumed against two --declare environments yields two distinct sealed cairns, both replayable offline; unpinned --grant env exits 64.",
+  "files": {
+    "env_world.nc": "@source"
+  },
+  "steps": [
+    {
+      "name": "bury_once",
+      "args": ["bury", "env_world.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 2,
+          "holes_len": 1,
+          "holes.0.call": "env",
+          "holes.0.stratum": 2
+        }
+      },
+      "capture": {
+        "base": "cairn"
+      }
+    },
+    {
+      "name": "grant_env_without_clock_and_target_refused",
+      "args": ["exhume", "$base", "--grant", "env"],
+      "expect": {
+        "exit": 64,
+        "stdout_empty": true,
+        "stderr_contains": ["--clock", "--target"]
+      }
+    },
+    {
+      "name": "exhume_staging",
+      "args": [
+        "exhume", "$base",
+        "--grant", "env",
+        "--declare", "ENV=staging",
+        "--clock", "1700000000",
+        "--target", "x86_64-unknown-linux-gnu",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was": "$base",
+          "was_it": "sealed",
+          "depth": 2,
+          "holes": 0
+        }
+      },
+      "capture": {
+        "staging": "sealed"
+      }
+    },
+    {
+      "name": "exhume_prod",
+      "args": [
+        "exhume", "$base",
+        "--grant", "env",
+        "--declare", "ENV=prod",
+        "--clock", "1700000000",
+        "--target", "x86_64-unknown-linux-gnu",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was": "$base",
+          "was_it": "sealed",
+          "depth": 2,
+          "holes": 0
+        }
+      },
+      "capture": {
+        "prod": "sealed"
+      }
+    },
+    {
+      "name": "worlds_have_distinct_cairns",
+      "op": "assert",
+      "not_equals": ["$staging", "$prod"]
+    },
+    {
+      "name": "lamp_staging",
+      "args": ["lamp", "$staging", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "world=staging\n"
+        }
+      }
+    },
+    {
+      "name": "lamp_prod",
+      "args": ["lamp", "$prod", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "world=prod\n"
+        }
+      }
+    },
+    {
+      "name": "replay_staging",
+      "args": ["exhume", "$staging", "--replay", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$staging",
+          "identical": true
+        }
+      }
+    },
+    {
+      "name": "replay_prod",
+      "args": ["exhume", "$prod", "--replay", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$prod",
+          "identical": true
+        }
+      }
+    }
+  ]
+}

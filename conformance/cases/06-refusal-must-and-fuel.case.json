@@ -1,0 +1,129 @@
+{
+  "id": "06-refusal-must-and-fuel",
+  "spec": [
+    "spec/06-evaluation.md#64-starvation-and-fuel",
+    "spec/08-rites.md#88-exit-codes",
+    "spec/09-prelude.md#92-depth-0",
+    "spec/09-prelude.md#99-failure-and-the-difference-between-two-of-them"
+  ],
+  "description": "A handled refusal seals cleanly; `must` on a refusal collapses (exit 1); exhausting `--fuel` halts with exit 75 and writes no trace.",
+  "files": {
+    "handled.nc": "@source",
+    "collapse.nc": "Str@2 req = must(descend env { env(\"REQUIRED\") });\nU0 emit() { req; }\ndemand emit();\n",
+    "loop.nc": "U0 spin() { for (I64 i = 0; i < 8; i += 1) { \"x\\n\"; } }\ndemand spin();\n"
+  },
+  "steps": [
+    {
+      "name": "bury_handled_refusal",
+      "args": ["bury", "handled.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 2,
+          "holes_len": 1
+        }
+      },
+      "capture": {
+        "handled_base": "cairn"
+      }
+    },
+    {
+      "name": "exhume_handled_unset_seals_with_fallback",
+      "args": [
+        "exhume", "$handled_base",
+        "--grant", "env",
+        "--declare", "OPTIONAL=",
+        "--clock", "0",
+        "--target", "x86_64-unknown-linux-gnu",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was_it": "sealed",
+          "holes": 0
+        }
+      },
+      "capture": {
+        "handled_sealed": "sealed"
+      }
+    },
+    {
+      "name": "lamp_handled_fallback",
+      "args": ["lamp", "$handled_sealed", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "fallback\n"
+        }
+      }
+    },
+    {
+      "name": "bury_collapse_program",
+      "args": ["bury", "collapse.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true
+      },
+      "capture": {
+        "collapse_base": "cairn"
+      }
+    },
+    {
+      "name": "must_on_refusal_collapses",
+      "args": [
+        "exhume", "$collapse_base",
+        "--grant", "env",
+        "--declare", "REQUIRED=",
+        "--clock", "0",
+        "--target", "x86_64-unknown-linux-gnu"
+      ],
+      "expect": {
+        "exit": 1,
+        "stdout_empty": true,
+        "stderr_contains": ["refused"]
+      }
+    },
+    {
+      "name": "undeclared_env_collapses",
+      "args": [
+        "exhume", "$handled_base",
+        "--grant", "env",
+        "--clock", "0",
+        "--target", "x86_64-unknown-linux-gnu"
+      ],
+      "expect": {
+        "exit": 1,
+        "stdout_empty": true,
+        "stderr_contains": ["OPTIONAL"]
+      }
+    },
+    {
+      "name": "fuel_exhaustion_exits_75",
+      "store": "fuel_store",
+      "args": ["bury", "loop.nc", "--fuel", "3"],
+      "expect": {
+        "exit": 75,
+        "stdout_empty": true,
+        "stderr_contains": ["fuel"]
+      }
+    },
+    {
+      "name": "sufficient_fuel_succeeds",
+      "store": "fuel_store",
+      "args": ["bury", "loop.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 0,
+          "holes_len": 0,
+          "fuel_spent_gt": 3
+        }
+      }
+    }
+  ]
+}

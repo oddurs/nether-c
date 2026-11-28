@@ -1,0 +1,83 @@
+{
+  "id": "02-content-addressing-two-stores",
+  "spec": [
+    "spec/07-ledger.md#72-cairns",
+    "spec/07-ledger.md#75-the-store",
+    "spec/08-rites.md#82-bury"
+  ],
+  "description": "Burying identical source in two independent stores produces identical cairns; bury --grant is refused with exit 64.",
+  "files": {
+    "square.nc": "@source"
+  },
+  "steps": [
+    {
+      "name": "bury_in_store_a",
+      "store": "store_a",
+      "args": ["bury", "square.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn_is_cairn": true,
+          "depth": 0,
+          "holes_len": 0
+        }
+      },
+      "capture": {
+        "trace_a": "cairn",
+        "source_a": "source",
+        "residue_a": "residue"
+      }
+    },
+    {
+      "name": "bury_in_store_b",
+      "store": "store_b",
+      "args": ["bury", "square.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$trace_a",
+          "source": "$source_a",
+          "residue": "$residue_a",
+          "depth": 0,
+          "holes_len": 0
+        }
+      }
+    },
+    {
+      "name": "cairn_file_matches_source",
+      "store": "store_a",
+      "args": ["cairn", "square.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$source_a"
+        }
+      }
+    },
+    {
+      "name": "lamp_shows_49",
+      "store": "store_b",
+      "args": ["lamp", "$trace_a", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "49"
+        }
+      }
+    },
+    {
+      "name": "bury_refuses_grant",
+      "store": "store_a",
+      "args": ["bury", "square.nc", "--grant", "env"],
+      "expect": {
+        "exit": 64,
+        "stdout_empty": true,
+        "stderr_contains": ["bury"]
+      }
+    }
+  ]
+}

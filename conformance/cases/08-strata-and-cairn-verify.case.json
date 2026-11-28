@@ -1,0 +1,135 @@
+{
+  "id": "08-strata-and-cairn-verify",
+  "spec": [
+    "spec/08-rites.md#85-cairn",
+    "spec/08-rites.md#86-strata",
+    "spec/08-rites.md#88-exit-codes"
+  ],
+  "description": "strata reports exact depth, pending vs answered reaches, and replayability; cairn --verify confirms intact objects and exits 66 on absent cairns.",
+  "files": {
+    "multi.nc": "@source",
+    "data.txt": "payload\n"
+  },
+  "steps": [
+    {
+      "name": "bury_multi_stratum",
+      "args": ["bury", "multi.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 3
+        }
+      },
+      "capture": {
+        "base": "cairn",
+        "source": "source"
+      }
+    },
+    {
+      "name": "strata_before_exhume",
+      "args": ["strata", "$base", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$base",
+          "depth": 3,
+          "stratum": "disk",
+          "replayable": true,
+          "unrecorded": false,
+          "missing": 0,
+          "reaches_len": 2,
+          "reaches.0.stratum": 3,
+          "reaches.0.answered": false,
+          "reaches.1.stratum": 2,
+          "reaches.1.answered": false
+        }
+      }
+    },
+    {
+      "name": "cairn_verify_trace_holds",
+      "args": ["cairn", "--verify", "$base", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$base",
+          "holds": true,
+          "kind": "node"
+        }
+      }
+    },
+    {
+      "name": "cairn_verify_source_holds",
+      "args": ["cairn", "--verify", "$source", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$source",
+          "holds": true,
+          "kind": "value"
+        }
+      }
+    },
+    {
+      "name": "cairn_verify_absent_exits_66",
+      "args": [
+        "cairn", "--verify",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "--json"
+      ],
+      "expect": {
+        "exit": 66,
+        "json": {
+          "holds": false
+        }
+      }
+    },
+    {
+      "name": "exhume_env_only_leaves_disk_hole",
+      "args": [
+        "exhume", "$base",
+        "--grant", "env",
+        "--declare", "MODE=check\n",
+        "--clock", "0",
+        "--target", "x86_64-unknown-linux-gnu",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was_it": "exhumed",
+          "depth": 3,
+          "holes": 1
+        }
+      },
+      "capture": {
+        "partial": "sealed"
+      }
+    },
+    {
+      "name": "strata_after_partial_exhume",
+      "args": ["strata", "$partial", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$partial",
+          "depth": 3,
+          "stratum": "disk",
+          "replayable": true,
+          "unrecorded": false,
+          "missing": 0,
+          "reaches_len": 2,
+          "reaches.0.stratum": 3,
+          "reaches.0.answered": false,
+          "reaches.1.stratum": 2,
+          "reaches.1.answered": true
+        }
+      }
+    }
+  ]
+}
