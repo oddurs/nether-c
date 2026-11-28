@@ -154,8 +154,10 @@ advantages is marketing.
 
 - **Never edit `ROADMAP.md`.** Generated. Change items, run `cairn render`.
 - **Never edit generated site assets:** `site/index.html`, `site/releases.html`,
-  `site/spec/*.html`, `site/manual/*.html`, `site/specimen.html`, `site/404.html`,
-  `site/in-memoriam.html`, `site/tokens.css`, `site/gfx/*.gif`,
+  `site/search.html`, `site/search-index.json`, `site/feed.xml`,
+  `site/sitemap.xml`, `site/robots.txt`, `site/spec/*.html` (including
+  `site/spec/all.html`), `site/manual/*.html`, `site/specimen.html`,
+  `site/404.html`, `site/in-memoriam.html`, `site/tokens.css`, `site/gfx/*.gif`,
   `site/nether.woff`, or `site/nether-bold.woff`. Change `spec/*.md`,
   `docs/manual/*.md`, `CHANGELOG.md`, `SECURITY.md`, `site/src/index.html`,
   `site/design.py`, `site/gfx.py`, or `site/font.py`, run the corresponding verbs

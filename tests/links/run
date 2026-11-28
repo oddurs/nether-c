@@ -17,9 +17,11 @@ are placeholders rather than paths.
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 import shlex
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -83,6 +85,11 @@ def main() -> int:
     for page in site_pages:
         rel = page.relative_to(SITE)
         text = page.read_text(encoding="utf-8")
+        seen_ids: set[str] = set()
+        for aid in ANCHOR.findall(text):
+            if aid in seen_ids:
+                broken.append(f"{rel}: duplicate id {aid!r}")
+            seen_ids.add(aid)
         for raw in REF.findall(text):
             if raw.startswith(("http://", "https://", "mailto:", "data:")):
                 external += 1
@@ -107,6 +114,72 @@ def main() -> int:
             if number in seen:
                 broken.append(f"{rel}: §{number} heads two sections")
             seen.add(number)
+
+    # Check machine-readable permanence artifacts and their Pages staging.
+    for artifact in ("feed.xml", "sitemap.xml", "robots.txt", "search-index.json"):
+        ap = SITE / artifact
+        if not ap.is_file():
+            broken.append(f"{artifact}: missing")
+            continue
+        if not is_staged(Path(artifact), staged):
+            broken.append(f"{artifact}: not staged by .github/workflows/pages.yml")
+
+    if (SITE / "feed.xml").is_file():
+        try:
+            feed_root = ET.fromstring((SITE / "feed.xml").read_text(encoding="utf-8"))
+            ns = "{http://www.w3.org/2005/Atom}"
+            if feed_root.tag != f"{ns}feed":
+                broken.append("feed.xml: root element is not Atom <feed>")
+            elif not feed_root.findall(f"{ns}entry"):
+                broken.append("feed.xml: no <entry> elements")
+        except ET.ParseError as exc:
+            broken.append(f"feed.xml: invalid XML ({exc})")
+
+    if (SITE / "sitemap.xml").is_file():
+        try:
+            sm_root = ET.fromstring((SITE / "sitemap.xml").read_text(encoding="utf-8"))
+            ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+            locs = [el.text or "" for el in sm_root.findall(f"{ns}url/{ns}loc")]
+            if sm_root.tag != f"{ns}urlset" or not locs:
+                broken.append("sitemap.xml: invalid or empty <urlset>")
+            for required in (
+                "https://netherc.org/",
+                "https://netherc.org/necropolis/",
+                "https://netherc.org/spec/all.html",
+                "https://netherc.org/search.html",
+                "https://netherc.org/releases.html",
+            ):
+                if required not in locs:
+                    broken.append(f"sitemap.xml: missing {required}")
+        except ET.ParseError as exc:
+            broken.append(f"sitemap.xml: invalid XML ({exc})")
+
+    if (SITE / "robots.txt").is_file():
+        robots = (SITE / "robots.txt").read_text(encoding="utf-8")
+        if "Sitemap: https://netherc.org/sitemap.xml" not in robots:
+            broken.append("robots.txt: missing Sitemap directive")
+
+    if (SITE / "search-index.json").is_file():
+        try:
+            entries = json.loads((SITE / "search-index.json").read_text(encoding="utf-8"))
+            if not isinstance(entries, list) or not entries:
+                broken.append("search-index.json: expected non-empty JSON array")
+            else:
+                for idx, entry in enumerate(entries):
+                    ep = entry.get("path", "")
+                    ea = entry.get("anchor", "")
+                    target = (SITE / ep).resolve()
+                    if not target.is_relative_to(site_root) or not target.exists():
+                        broken.append(f"search-index.json[{idx}] -> {ep}  (no such file)")
+                    elif ea and ea not in anchors.get(target, set()):
+                        broken.append(f"search-index.json[{idx}] -> {ep}#{ea}  (no such anchor)")
+        except json.JSONDecodeError as exc:
+            broken.append(f"search-index.json: invalid JSON ({exc})")
+
+    if PAGES_YML.is_file():
+        pages_text = PAGES_YML.read_text(encoding="utf-8")
+        if "_site/necropolis/" not in pages_text or "nether.wasm" not in pages_text:
+            broken.append(".github/workflows/pages.yml: does not stage _site/necropolis/ and nether.wasm")
 
     for page in web_pages:
         rel = page.relative_to(ROOT)

@@ -1,13 +1,21 @@
 name: Pages
 
-# The site is static files that are already committed. There is nothing to
-# build here: this uploads `site/` exactly as it appears in the repository.
-# `scripts/task site:check` in CI is what guarantees it matches `spec/`.
+# The documentation pages are committed in `site/`; the live Necropolis WASM
+# binary is built via `scripts/task wasm` and staged beside them at `/necropolis/`.
+# `scripts/task site:check` in CI guarantees `site/` matches `spec/`.
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths:
+      - 'site/**'
+      - 'web/necropolis/**'
+      - 'crates/**'
+      - 'scripts/wasm'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,18 +27,37 @@ concurrency:
 
 jobs:
   build:
-    timeout-minutes: 10
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - name: Stage static site assets
+      - name: Install the pinned toolchain
         run: |
-          mkdir -p _site
-          cp -R site/*.html site/*.css site/*.woff site/*.svg site/spec site/manual site/gfx _site/
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Build Necropolis WebAssembly module
+        run: scripts/task wasm
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Stage static site and Necropolis assets
+        run: |
+          mkdir -p _site _site/necropolis
+          cp -R site/*.html site/*.css site/*.woff site/*.svg site/*.xml site/*.txt site/*.json site/spec site/manual site/gfx _site/
           rm -f _site/template.html
+          cp web/necropolis/index.html web/necropolis/*.js web/necropolis/nether.wasm _site/necropolis/
+          python3 -c '
+          from pathlib import Path
+          p = Path("_site/necropolis/index.html")
+          text = p.read_text(encoding="utf-8")
+          rewritten = text.replace("../../site/", "../")
+          assert "../../site/" not in rewritten and "../tokens.css" in rewritten
+          p.write_text(rewritten, encoding="utf-8")
+          '
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: _site

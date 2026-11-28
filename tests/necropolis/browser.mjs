@@ -30,6 +30,9 @@ const server = createServer(async (request, response) => {
       : file.endsWith(".js") ? "text/javascript"
       : file.endsWith(".css") ? "text/css"
       : file.endsWith(".html") ? "text/html"
+      : file.endsWith(".json") ? "application/json"
+      : file.endsWith(".xml") ? "application/xml"
+      : file.endsWith(".txt") ? "text/plain"
       : file.endsWith(".svg") ? "image/svg+xml"
       : file.endsWith(".gif") ? "image/gif"
       : file.endsWith(".woff") ? "font/woff"
@@ -191,7 +194,7 @@ try {
   await command("Browser.grantPermissions", { origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }, false);
   for (const width of [1248, 768, 390, 320]) {
     await command("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: width < 500 });
-    for (const path of ["/site/", "/site/releases.html", "/site/spec/index.html", "/site/spec/00-overview.html", "/site/specimen.html", "/site/in-memoriam.html", "/site/manual/index.html", "/site/manual/00-a-way-in.html"]) {
+    for (const path of ["/site/", "/site/releases.html", "/site/search.html", "/site/spec/index.html", "/site/spec/all.html", "/site/spec/00-overview.html", "/site/specimen.html", "/site/in-memoriam.html", "/site/manual/index.html", "/site/manual/00-a-way-in.html"]) {
       await command("Page.navigate", { url: origin + path });
       await until("document.readyState === 'complete' && location.pathname === " + JSON.stringify(path));
       await evaluate("document.fonts.ready");
@@ -255,10 +258,30 @@ try {
           assert.equal(await evaluate("document.querySelectorAll('nav.contents [aria-current=page]').length"), 0);
           assert.equal(await evaluate("document.querySelectorAll('nav.contents a').length"), 12);
           assert.equal(await evaluate("document.querySelectorAll('main tbody tr').length"), 12);
+          assert.ok(await evaluate("Boolean(document.querySelector('a[href=\"all.html\"]'))"), "spec index links to single-page edition");
           assert.ok(await evaluate("Boolean(document.querySelector('.box.shout a[href*=\"71-canonical-encoding\"]'))"));
+        } else if (path.endsWith("/all.html")) {
+          assert.equal(await evaluate("document.querySelectorAll('nav.contents a').length"), 12);
+          assert.equal(await evaluate("document.querySelectorAll('section.spec-chapter').length"), 12);
+          assert.ok(await evaluate("[...document.querySelectorAll('nav.contents a')].every(a => document.getElementById(a.hash.slice(1)))"), "spec/all directory anchors resolve");
+          assert.equal(await evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id); return new Set(ids).size === ids.length; })()"), true, "spec/all has zero duplicate IDs");
         } else {
           assert.equal(await evaluate("document.querySelectorAll('nav.contents [aria-current=page]').length"), 1);
           assert.equal(await evaluate("document.querySelectorAll('nav.contents a').length"), 11);
+        }
+      } else if (path.endsWith("/search.html")) {
+        assert.equal(await evaluate("document.getElementById('search-panel').hidden"), false, "search panel is active when JS is enabled");
+        assert.equal(await evaluate("document.querySelectorAll('#static-index ul').length"), 3, "static index covers spec, manual and releases");
+        if (width === 1248) {
+          await until("document.getElementById('search-status').textContent.includes('indexed headings ready')");
+          await evaluate("const el = document.getElementById('search-input'); el.value = 'orpheus'; el.dispatchEvent(new Event('input', { bubbles: true }));");
+          await until("document.querySelectorAll('#search-results .search-result').length > 0");
+          assert.equal(await evaluate("document.getElementById('static-index').hidden"), true, "static index hides during active query");
+          assert.ok(await evaluate("document.querySelectorAll('#search-results mark').length > 0"), "matching terms are highlighted");
+          await click(".search-filter[data-scope='spec']");
+          await until("[...document.querySelectorAll('#search-results .search-result-meta')].every(m => m.textContent.startsWith('spec'))");
+          await click("#search-clear");
+          assert.equal(await evaluate("document.getElementById('static-index').hidden"), false, "clearing search restores static index");
         }
       } else if (path.includes("/manual/")) {
         assert.equal(await evaluate("document.querySelectorAll('nav.contents li').length"), 10);
@@ -385,10 +408,12 @@ try {
         await until("[...document.querySelectorAll('img[data-still]')].every(i => !i.getAttribute('src').endsWith('-still.gif')) && [...document.images].every(i => i.complete && i.naturalWidth > 0)");
       }
       const shotPrefix = path === "/site/spec/index.html" ? "spec-index-"
+        : path === "/site/spec/all.html" ? "spec-all-"
         : path.includes("/spec/") ? "spec-"
         : path === "/site/manual/index.html" ? "manual-index-"
         : path.includes("/manual/") ? "manual-"
         : path.endsWith("/releases.html") ? "releases-"
+        : path.endsWith("/search.html") ? "search-"
         : path.endsWith("/specimen.html") ? "specimen-"
         : path.endsWith("/in-memoriam.html") ? "in-memoriam-"
         : "site-";
@@ -427,13 +452,23 @@ try {
       }
     }
   }
+  await command("Emulation.setDeviceMetricsOverride", { width: 1248, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await command("Page.navigate", { url: origin + "/site/search.html?q=stratum" });
+  await until("location.pathname === '/site/search.html' && document.querySelectorAll('#search-results .search-result').length > 0");
+  assert.equal(await evaluate("document.getElementById('search-input').value"), "stratum");
   await command("Emulation.setScriptExecutionDisabled", { value: true });
   await command("Page.navigate", { url: origin + "/site/spec/00-overview.html" });
   await until("location.pathname === '/site/spec/00-overview.html' && document.readyState === 'complete'");
   assert.equal(await evaluate("document.querySelector('.directory-drawer').open"), true, "directory works without JavaScript");
   assert.equal(await evaluate("document.querySelectorAll('.copy-btn').length"), 0, "no dead copy buttons without JavaScript");
+  await command("Page.navigate", { url: origin + "/site/search.html" });
+  await until("location.pathname === '/site/search.html' && document.readyState === 'complete'");
+  assert.equal(await evaluate("document.getElementById('search-panel').hidden"), true, "search input stays hidden without JavaScript");
+  assert.equal(await evaluate("document.getElementById('static-index').hidden"), false, "full static index is visible without JavaScript");
+  assert.equal(await evaluate("document.querySelectorAll('#static-index ul:nth-of-type(1) li').length"), 12, "all 12 spec sections listed without JavaScript");
+  assert.equal(await evaluate("document.querySelectorAll('#static-index ul:nth-of-type(2) li').length"), 10, "all 10 manual chapters listed without JavaScript");
   await command("Emulation.setScriptExecutionDisabled", { value: false });
-  console.log("browser: site graphics, spec contents and fixed font metrics at desktop/mobile sizes");
+  console.log("browser: site graphics, spec contents, offline search, print spec and fixed font metrics at desktop/mobile sizes");
   await command("Emulation.setDeviceMetricsOverride", { width: 1248, height: 1000, deviceScaleFactor: 1, mobile: false });
   await command("Page.navigate", { url: origin + "/web/necropolis/" });
   await until("document.getElementById('state')?.textContent.startsWith('Buried.')");
@@ -553,10 +588,39 @@ try {
   await until(`document.getElementById('trace-title').textContent !== ${JSON.stringify(beforeShortcut)} && document.getElementById('state').textContent.startsWith('Buried.')`);
   await click("#outgoing .nc-object");
   assert.match(await text("detail"), /demand 4;/);
+
+  // Guided examples and shareable #src= URL hashes.
+  await evaluate("document.querySelector('.nc-source').open = true");
+  assert.equal(await evaluate("document.querySelectorAll('.nc-example[data-example]').length"), 4, "four guided example buttons");
+  await click(".nc-example[data-example='pure-deposit']");
+  await until("document.getElementById('state').textContent.startsWith('Buried.') && document.getElementById('summary').textContent.includes('depth 0')");
+  assert.match(await text("summary"), /0 holes/);
+  await click(".nc-example[data-example='orpheus-refusal']");
+  await until("!document.getElementById('diagnostic').hidden");
+  assert.match(await text("diagnostic"), /cannot look at a shade from stratum 5 at depth 0/);
+  await click(".nc-example[data-example='loop-fold']");
+  await until("document.getElementById('state').textContent.startsWith('Buried.') && document.getElementById('diagnostic').hidden");
+  assert.match(await text("summary"), /depth 0/);
+  await click(".nc-root-deposit");
+  await click("#outgoing .nc-object");
+  assert.match(await text("detail"), /\b55\b/);
+  await click("#share");
+  await until("document.getElementById('share').textContent === 'Link copied'");
+  assert.match(await evaluate("location.hash"), /^#src=[A-Za-z0-9_-]+$/);
+  const sharedUrl = await evaluate("navigator.clipboard.readText()");
+  assert.ok(sharedUrl.startsWith(origin + "/web/necropolis/#src="), "copied URL carries #src= hash");
+  await command("Page.navigate", { url: origin + "/site/" });
+  await until("location.pathname === '/site/'");
+  await command("Page.navigate", { url: sharedUrl });
+  await until("location.pathname === '/web/necropolis/' && document.getElementById('state')?.textContent.startsWith('Buried.')");
+  assert.equal(await evaluate("document.querySelector('.nc-source').open"), true, "shared URL opens the source panel");
+  assert.match(await evaluate("document.getElementById('source').value"), /sum_to\(10\)/);
+  assert.match(await text("summary"), /depth 0/);
+
   assert.deepEqual(exceptions, [], "uncaught browser exceptions");
   assert.ok(requests.every((r) => r.url.startsWith(origin) || r.url.startsWith("data:")), "page made an external request");
   assert.ok(requests.every((r) => r.method === "GET"), "page sent data");
-  console.log("browser: empty trace, module-load failure and recovery; no external requests");
+  console.log("browser: empty trace, guided examples, shareable URL hash, module-load failure and recovery; no external requests");
 } finally {
   for (const { timer } of pending.values()) clearTimeout(timer);
   chrome.kill();

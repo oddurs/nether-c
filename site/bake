@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import functools
 import html
+import json
 import re
 import sys
 import unicodedata
 from pathlib import Path
 from typing import TypedDict
+from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "spec"
@@ -48,6 +50,7 @@ class Section(TypedDict):
     title: str
     status: str
     depth: int
+    body_md: str
     html: str
 
 
@@ -110,6 +113,9 @@ _RE_NEXT_H2 = re.compile(r"^##\s")
 _RE_LINK_DEF = re.compile(r"^\[[^\]]+\]:\s+\S+")
 _RE_SUPPORTED_TAG = re.compile(r"`(v\d+\.\d+\.\d+[^`]*)`")
 _RE_WORKFLOW_TARGET = re.compile(r"^\s*-\s*target:\s*([A-Za-z0-9_-]+)\s*$")
+_RE_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_RE_HREF_ATTR = re.compile(r'href="([^"]+)"')
+_RE_HTML_HEADING = re.compile(r'<h([1-6]) id="([^"]+)"><a [^>]*>(.*?)</a></h\1>', re.S)
 
 
 def esc(s: str) -> str:
@@ -402,7 +408,7 @@ def _parse_list(lines: list[str], start_i: int, base_indent: int) -> tuple[str, 
     return f"<{tag}>{body}</{tag}>", idx
 
 
-def render(md: str, seen_anchors: dict[str, int] | None = None) -> str:
+def render(md: str, seen_anchors: dict[str, int] | None = None, *, id_prefix: str = "") -> str:
     lines = md.split("\n")
     out: list[str] = []
     i = 0
@@ -434,7 +440,8 @@ def render(md: str, seen_anchors: dict[str, int] | None = None) -> str:
             n_seen = seen_anchors.get(base, 0)
             seen_anchors[base] = n_seen + 1
             anchor = base if n_seen == 0 else f"{base}-{n_seen}"
-            out.append(f'<h{level} id="{anchor}"><a href="#{anchor}">{text}</a></h{level}>')
+            full_id = f"{id_prefix}{anchor}"
+            out.append(f'<h{level} id="{full_id}"><a href="#{full_id}">{text}</a></h{level}>')
             i += 1
             continue
 
@@ -456,7 +463,7 @@ def render(md: str, seen_anchors: dict[str, int] | None = None) -> str:
             while i < len(lines) and (lines[i].startswith(">") or (body and lines[i].strip() and not lines[i].startswith(("#", "```", "|")))):
                 body.append(_RE_QUOTE_PREFIX.sub("", lines[i]))
                 i += 1
-            out.append(f"<blockquote>{render(chr(10).join(body), seen_anchors)}</blockquote>")
+            out.append(f"<blockquote>{render(chr(10).join(body), seen_anchors, id_prefix=id_prefix)}</blockquote>")
             continue
 
         m = _RE_LIST_ITEM.match(line)
@@ -650,6 +657,7 @@ def load_sections() -> list[Section]:
                 "title": meta.get("title", path.stem),
                 "status": meta.get("status", "draft"),
                 "depth": deepest(rendered),
+                "body_md": body,
                 "html": rendered,
             }
         )
@@ -939,6 +947,7 @@ def site_directory() -> str:
         ("manual/index.html", "manual"),
         ("spec/index.html", "spec"),
         ("releases.html", "releases"),
+        ("search.html", "search"),
         ("specimen.html", "the face"),
     ]
     return (
@@ -1396,7 +1405,8 @@ def releases_page() -> str:
         f'<span><a href="#install">Install &amp; verify</a></span> '
         f'<span><a href="{REPO}/releases/tag/{esc(tag)}" target="_blank" rel="noreferrer noopener">GitHub release {esc(tag)}</a></span> '
         f'<span><a href="{dl}/SHA256SUMS" target="_blank" rel="noreferrer noopener">SHA256SUMS</a></span> '
-        f'<span><a href="#{latest_anchor}">{esc(tag)} notes</a></span>'
+        f'<span><a href="#{latest_anchor}">{esc(tag)} notes</a></span> '
+        f'<span><a href="feed.xml">Atom feed</a></span>'
         f'</p>'
         f'</div>'
         f'<h2 id="install"><a href="#install">Install &amp; verify</a></h2>'
@@ -1455,7 +1465,8 @@ def releases_page() -> str:
         f'vulnerabilities privately via '
         f'<a href="{REPO}/security/advisories/new">GitHub Security Advisories</a>.</p>'
         f'<hr><p class="c">Changelog &middot; baked from '
-        f'<a href="{REPO}/blob/main/CHANGELOG.md">CHANGELOG.md</a></p>'
+        f'<a href="{REPO}/blob/main/CHANGELOG.md">CHANGELOG.md</a> &middot; '
+        f'<a href="feed.xml">Atom feed</a></p>'
         + "".join(changelog_sections)
     )
     return page(
@@ -1516,6 +1527,8 @@ def _build_front_page(sections: list[Section]) -> dict[Path, str]:
         '<li><a href="manual/index.html">The manual</a> &mdash; ten short chapters, every command checked</li>'
         '<li><a href="spec/index.html">The specification</a> &mdash; every rule, stated once</li>'
         '<li><a href="releases.html">Releases</a> &mdash; prebuilt binaries, checksums and changelog</li>'
+        '<li><a href="search.html">Search &amp; index</a> &mdash; offline index of every spec rule, manual chapter and release</li>'
+        '<li><a href="https://netherc.org/necropolis/">The Necropolis</a> &mdash; live WebAssembly trace browser</li>'
         '<li><a href="specimen.html">The face</a> &mdash; Nether 8 in both weights</li>'
         "</ul></div>"
         '<p class="small">A missing page is a refusal, not a mistake. The ledger '
@@ -1643,6 +1656,9 @@ def _build_spec(sections: list[Section]) -> dict[Path, str]:
         '(eleven rules on one page) and <a href="06-evaluation.html">06</a> carry '
         'the design. Looking for a walkthrough? Start with '
         '<a href="../manual/index.html">the manual</a>.</p>'
+        '<p class="arrival-actions">'
+        '<a class="btn btn-primary" href="00-overview.html">Start at &sect;00 Overview &rarr;</a>'
+        '<a class="btn" href="all.html">Single-page / print edition</a></p>'
         '<img class="rule" src="../gfx/rule-strata.gif" width="396" height="9" alt="">'
         '<div class="scroll"><table><thead><tr><th>&sect;</th><th>Section</th>'
         f"<th>Depth</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div>"
@@ -1703,15 +1719,554 @@ def _build_spec(sections: list[Section]) -> dict[Path, str]:
             url_path=f'spec/{s["slug"]}.html',
             pane_title=f'spec/{s["slug"]}.md',
         )
+
+    spec_slugs = {s["slug"] for s in sections}
+    all_chapters: list[str] = []
+    for s in sections:
+        prefix = f'{s["slug"]}--'
+        rendered = render(s["body_md"], id_prefix=prefix)
+
+        def rewrite_all_href(match: re.Match[str], slug_name: str = s["slug"], pfx: str = prefix) -> str:
+            href = match.group(1)
+            if href.startswith(f"#{pfx}"):
+                return f'href="{href}"'
+            if href.startswith("#"):
+                return f'href="#{pfx}{href[1:]}"'
+            target_file, sep, frag = href.partition("#")
+            if target_file.endswith(".html") and "/" not in target_file:
+                target_slug = target_file[:-5]
+                if target_slug in spec_slugs:
+                    if sep and frag:
+                        return f'href="#{target_slug}--{frag}"'
+                    return f'href="#{target_slug}"'
+            return f'href="{href}"'
+
+        rewritten = _RE_HREF_ATTR.sub(rewrite_all_href, rendered)
+        head = (
+            f'<p class="c meta-bar">'
+            f'<span>&sect;{esc(s["section"])}</span> '
+            f'<span>{esc(s["status"])}</span> '
+            f'<span class="d{s["depth"]}">depth {s["depth"]}</span> '
+            f'<span><a href="{s["slug"]}.html">section page</a></span> '
+            f'<span><a href="{REPO}/blob/main/spec/{s["slug"]}.md">edit the source</a></span></p>'
+            f'<div class="gauge" aria-hidden="true">'
+            + "".join(
+                f'<span class="d{n}{" lit" if n <= s["depth"] else ""}"></span>'
+                for n in range(9)
+            )
+            + "</div>"
+        )
+        all_chapters.append(
+            f'<section class="spec-chapter" id="{esc(s["slug"])}">{head}{rewritten}</section>'
+        )
+
+    all_dir = (
+        '<nav class="contents" aria-label="Specification contents"><p>spec/all</p><ol role="list">'
+        + "".join(
+            f'<li><a href="#{esc(s["slug"])}"><span class="dir-num">&sect;{esc(s["section"])}</span>'
+            f'<span>{esc(s["title"])}</span></a></li>'
+            for s in sections
+        )
+        + "</ol></nav>"
+    )
+    all_body = (
+        '<p class="c meta-bar"><span>DESK 02 / STATUTES</span> '
+        '<span>12 SECTIONS</span> <span>SINGLE-PAGE / PRINT EDITION</span></p>'
+        "<h1>The specification</h1>"
+        "<p>All twelve specification sections combined in order for offline reading "
+        'and printing. Return to the <a href="index.html">section index</a> for '
+        "individual pages.</p>"
+        + "".join(all_chapters)
+    )
+    files[SITE / "spec" / "all.html"] = page(
+        "The specification (single-page edition)",
+        all_body,
+        current="spec",
+        depth=1,
+        directory=all_dir,
+        exact=False,
+        url_path="spec/all.html",
+        description="Complete single-page printable Nether C specification combining all twelve sections in order.",
+        pane_title="spec/all",
+    )
     return files
+
+
+def _plain_snippet(raw_html: str, limit: int = 240) -> str:
+    plain = html.unescape(_RE_TAGS.sub(" ", raw_html))
+    plain = _RE_WS.sub(" ", plain).strip()
+    if len(plain) <= limit:
+        return plain
+    cut = plain[: limit - 3].rsplit(" ", 1)[0].rstrip(".,;:")
+    return (cut or plain[: limit - 3]) + "..."
+
+
+def _absolutize_site_hrefs(raw_html: str, base_page: str = "") -> str:
+    def sub(match: re.Match[str]) -> str:
+        href = match.group(1)
+        if href.startswith(("http://", "https://", "mailto:")):
+            return f'href="{href}"'
+        if href.startswith("#"):
+            return f'href="{SITE_URL}/{base_page}{href}"'
+        return f'href="{SITE_URL}/{href.lstrip("/")}"'
+
+    return _RE_HREF_ATTR.sub(sub, raw_html)
+
+
+def feed_xml() -> str:
+    """Valid Atom 1.0 release feed baked deterministically from CHANGELOG.md."""
+    releases = load_releases()
+    for r in releases:
+        if not _RE_ISO_DATE.fullmatch(r["date"]):
+            raise RuntimeError(
+                f"bake: release {r['tag']} has invalid date {r['date']!r}; expected YYYY-MM-DD"
+            )
+    updated = f'{releases[0]["date"]}T00:00:00Z'
+    entries: list[str] = []
+    for r in releases:
+        anchor = release_anchor(r["tag"])
+        entry_url = f"{SITE_URL}/releases.html#{anchor}"
+        tag_url = f'{REPO}/releases/tag/{r["tag"]}'
+        stamp = f'{r["date"]}T00:00:00Z'
+        rendered = _absolutize_site_hrefs(render(r["body_md"]), base_page="releases.html")
+        summary = extract_description(rendered, fallback=f'Nether C {r["tag"]} release notes.')
+        entries.append(
+            "  <entry>\n"
+            f"    <title>{xml_escape('Nether C ' + r['tag'])}</title>\n"
+            f"    <id>{xml_escape(entry_url)}</id>\n"
+            f'    <link href="{xml_escape(entry_url)}" rel="alternate" type="text/html"/>\n'
+            f'    <link href="{xml_escape(tag_url)}" rel="related" type="text/html"/>\n'
+            f"    <updated>{stamp}</updated>\n"
+            f"    <published>{stamp}</published>\n"
+            f"    <summary>{xml_escape(summary)}</summary>\n"
+            f'    <content type="html" xml:base="{SITE_URL}/">{xml_escape(rendered)}</content>\n'
+            "  </entry>"
+        )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+        "  <title>Nether C releases</title>\n"
+        "  <subtitle>Tagged releases of Nether C, baked from CHANGELOG.md.</subtitle>\n"
+        f"  <id>{SITE_URL}/feed.xml</id>\n"
+        f'  <link href="{SITE_URL}/feed.xml" rel="self" type="application/atom+xml"/>\n'
+        f'  <link href="{SITE_URL}/releases.html" rel="alternate" type="text/html"/>\n'
+        f"  <updated>{updated}</updated>\n"
+        "  <author>\n"
+        "    <name>Oddur Sigurdsson</name>\n"
+        f"    <uri>{SITE_URL}/</uri>\n"
+        "  </author>\n"
+        + "\n".join(entries)
+        + "\n</feed>\n"
+    )
+
+
+def sitemap_xml(sections: list[Section], chapters: list[Chapter]) -> str:
+    """Deterministic XML sitemap listing every canonical public page."""
+    paths = [
+        "",
+        "manual/",
+        *(f'manual/{c["slug"]}.html' for c in chapters),
+        "spec/",
+        "spec/all.html",
+        *(f'spec/{s["slug"]}.html' for s in sections),
+        "necropolis/",
+        "search.html",
+        "releases.html",
+        "specimen.html",
+        "in-memoriam.html",
+    ]
+    urls = "\n".join(
+        f"  <url><loc>{xml_escape(SITE_URL + '/' + p)}</loc></url>"
+        for p in paths
+    )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + urls
+        + "\n</urlset>\n"
+    )
+
+
+def robots_txt() -> str:
+    return (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
+    )
+
+
+def _index_rendered_headings(
+    rendered_html: str,
+    *,
+    kind: str,
+    section: str,
+    path: str,
+) -> list[dict[str, str]]:
+    matches = list(_RE_HTML_HEADING.finditer(rendered_html))
+    entries: list[dict[str, str]] = []
+    for idx, m in enumerate(matches):
+        anchor = m.group(2)
+        title = html.unescape(_RE_TAGS.sub("", m.group(3)))
+        title = _RE_WS.sub(" ", title).strip()
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(rendered_html)
+        snippet = _plain_snippet(rendered_html[start:end])
+        entries.append(
+            {
+                "kind": kind,
+                "section": section,
+                "title": title,
+                "path": path,
+                "anchor": anchor,
+                "snippet": snippet,
+            }
+        )
+    return entries
+
+
+def build_search_index(sections: list[Section], chapters: list[Chapter]) -> str:
+    """Compact, deterministic search index over spec/, docs/manual/, and CHANGELOG.md."""
+    entries: list[dict[str, str]] = []
+    for s in sections:
+        entries.extend(
+            _index_rendered_headings(
+                s["html"],
+                kind="spec",
+                section=f'§{s["section"]}',
+                path=f'spec/{s["slug"]}.html',
+            )
+        )
+    for c in chapters:
+        entries.extend(
+            _index_rendered_headings(
+                c["html"],
+                kind="manual",
+                section=c["section"],
+                path=f'manual/{c["slug"]}.html',
+            )
+        )
+    releases = load_releases()
+    # Mirror releases_page() anchor state so every release heading anchor matches releases.html.
+    seen_anchors: dict[str, int] = {
+        "latest": 1,
+        "install": 1,
+        "assets": 1,
+        "reproduce": 1,
+        "security": 1,
+        **{release_anchor(r["tag"]): 1 for r in releases},
+    }
+    supported_md = load_supported_version(releases[0]["tag"])
+    render(supported_md, seen_anchors)
+    for r in releases:
+        r_html = render(r["body_md"], seen_anchors)
+        r_anchor = release_anchor(r["tag"])
+        first_heading = _RE_HTML_HEADING.search(r_html)
+        lead_html = r_html[: first_heading.start()] if first_heading else r_html
+        entries.append(
+            {
+                "kind": "release",
+                "section": r["tag"],
+                "title": f'{r["tag"]} ({r["date"]})' if r["date"] else r["tag"],
+                "path": "releases.html",
+                "anchor": r_anchor,
+                "snippet": _plain_snippet(lead_html or r_html),
+            }
+        )
+        entries.extend(
+            _index_rendered_headings(
+                r_html,
+                kind="release",
+                section=r["tag"],
+                path="releases.html",
+            )
+        )
+    return json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def search_page(sections: list[Section], chapters: list[Chapter]) -> str:
+    """Offline search & complete index page (works with JS off and JS on)."""
+    releases = load_releases()
+    directory = (
+        '<nav class="contents" aria-label="Index contents"><p>index</p><ol role="list">'
+        '<li><a href="#index-spec"><span class="dir-num">01</span><span>Specification</span></a></li>'
+        '<li><a href="#index-manual"><span class="dir-num">02</span><span>Manual</span></a></li>'
+        '<li><a href="#index-releases"><span class="dir-num">03</span><span>Releases</span></a></li>'
+        "</ol></nav>"
+    )
+    spec_items = "".join(
+        f'<li><a href="spec/{s["slug"]}.html">&sect;{esc(s["section"])} {esc(s["title"])}</a> '
+        f'<span class="c">(depth {s["depth"]})</span></li>'
+        for s in sections
+    )
+    manual_items = "".join(
+        f'<li><a href="manual/{c["slug"]}.html">{esc(c["section"])} {esc(c["title"])}</a> '
+        f'&mdash; {esc(c["idea"])}</li>'
+        for c in chapters
+    )
+    release_items = "".join(
+        f'<li><a href="releases.html#{release_anchor(r["tag"])}">{esc(r["tag"])}</a>'
+        + (f' &mdash; {esc(r["date"])}' if r["date"] else "")
+        + "</li>"
+        for r in releases
+    )
+    search_script = (
+        "<script>\n"
+        "(function () {\n"
+        '  var panel = document.getElementById("search-panel");\n'
+        '  var form = document.getElementById("search-form");\n'
+        '  var input = document.getElementById("search-input");\n'
+        '  var clearBtn = document.getElementById("search-clear");\n'
+        '  var status = document.getElementById("search-status");\n'
+        '  var list = document.getElementById("search-results");\n'
+        '  var fallback = document.getElementById("static-index");\n'
+        '  var filters = document.querySelectorAll(".search-filter[data-scope]");\n'
+        "  if (!panel || !input || !status || !list || !fallback) return;\n"
+        "  panel.hidden = false;\n"
+        '  var scope = "all";\n'
+        "  var index = null;\n"
+        "  var loading = null;\n"
+        "  var KIND_LABEL = { spec: \"spec\", manual: \"manual\", release: \"release\" };\n"
+        "\n"
+        "  function loadIndex() {\n"
+        "    if (index) return Promise.resolve(index);\n"
+        "    if (loading) return loading;\n"
+        '    status.textContent = "Loading offline index...";\n'
+        '    loading = fetch("search-index.json")\n'
+        "      .then(function (r) {\n"
+        '        if (!r.ok) throw new Error("HTTP " + r.status);\n'
+        "        return r.json();\n"
+        "      })\n"
+        "      .then(function (data) {\n"
+        "        index = data.map(function (entry) {\n"
+        "          return {\n"
+        "            kind: entry.kind,\n"
+        "            section: entry.section,\n"
+        "            title: entry.title,\n"
+        "            path: entry.path,\n"
+        "            anchor: entry.anchor,\n"
+        "            snippet: entry.snippet,\n"
+        '            titleLow: (entry.title || "").toLowerCase(),\n'
+        '            secLow: (entry.section || "").toLowerCase(),\n'
+        '            snipLow: (entry.snippet || "").toLowerCase(),\n'
+        '            haystack: ((entry.section || "") + " " + (entry.title || "") + " " + (entry.snippet || "") + " " + (entry.path || "")).toLowerCase()\n'
+        "          };\n"
+        "        });\n"
+        "        return index;\n"
+        "      })\n"
+        "      .catch(function () {\n"
+        '        status.textContent = "Offline index unavailable over this protocol. Browse the full index below.";\n'
+        "        loading = null;\n"
+        "        return null;\n"
+        "      });\n"
+        "    return loading;\n"
+        "  }\n"
+        "\n"
+        "  function appendHighlighted(target, text, terms) {\n"
+        "    if (!text) return;\n"
+        "    if (!terms.length) { target.textContent = text; return; }\n"
+        "    var low = text.toLowerCase();\n"
+        "    var pos = 0;\n"
+        "    while (pos < text.length) {\n"
+        "      var bestIdx = -1;\n"
+        "      var bestLen = 0;\n"
+        "      for (var i = 0; i < terms.length; i++) {\n"
+        "        var idx = low.indexOf(terms[i], pos);\n"
+        "        if (idx !== -1 && (bestIdx === -1 || idx < bestIdx || (idx === bestIdx && terms[i].length > bestLen))) {\n"
+        "          bestIdx = idx;\n"
+        "          bestLen = terms[i].length;\n"
+        "        }\n"
+        "      }\n"
+        "      if (bestIdx === -1) {\n"
+        "        target.appendChild(document.createTextNode(text.slice(pos)));\n"
+        "        break;\n"
+        "      }\n"
+        "      if (bestIdx > pos) {\n"
+        "        target.appendChild(document.createTextNode(text.slice(pos, bestIdx)));\n"
+        "      }\n"
+        '      var mark = document.createElement("mark");\n'
+        "      mark.textContent = text.slice(bestIdx, bestIdx + bestLen);\n"
+        "      target.appendChild(mark);\n"
+        "      pos = bestIdx + bestLen;\n"
+        "    }\n"
+        "  }\n"
+        "\n"
+        "  function runSearch() {\n"
+        "    var raw = (input.value || \"\").trim();\n"
+        "    clearBtn.hidden = !raw;\n"
+        '    if (!raw && scope === "all") {\n'
+        "      list.replaceChildren();\n"
+        "      list.hidden = true;\n"
+        "      fallback.hidden = false;\n"
+        '      status.textContent = index ? (index.length + " indexed headings ready.") : "Type to filter the specification, manual, and releases.";\n'
+        "      return;\n"
+        "    }\n"
+        "    loadIndex().then(function (entries) {\n"
+        "      if (!entries) return;\n"
+        "      var low = raw.toLowerCase();\n"
+        "      var terms = low ? low.split(/\\s+/).filter(Boolean) : [];\n"
+        "      var hits = [];\n"
+        "      for (var i = 0; i < entries.length; i++) {\n"
+        "        var e = entries[i];\n"
+        '        if (scope !== "all" && e.kind !== scope) continue;\n'
+        "        var ok = true;\n"
+        "        var score = 0;\n"
+        "        if (terms.length) {\n"
+        "          if (e.titleLow.indexOf(low) !== -1) score += 40;\n"
+        "          if (e.snipLow.indexOf(low) !== -1) score += 15;\n"
+        "          for (var j = 0; j < terms.length; j++) {\n"
+        "            var t = terms[j];\n"
+        "            if (e.haystack.indexOf(t) === -1) { ok = false; break; }\n"
+        "            if (e.secLow.indexOf(t) !== -1) score += 25;\n"
+        "            if (e.titleLow.indexOf(t) !== -1) score += 15;\n"
+        "            if (e.snipLow.indexOf(t) !== -1) score += 5;\n"
+        "          }\n"
+        "        }\n"
+        "        if (ok) hits.push({ entry: e, score: score, order: i });\n"
+        "      }\n"
+        "      if (terms.length) {\n"
+        "        hits.sort(function (a, b) { return b.score - a.score || a.order - b.order; });\n"
+        "      }\n"
+        "      list.replaceChildren();\n"
+        "      var limit = 40;\n"
+        "      var shown = hits.slice(0, limit);\n"
+        "      var frag = document.createDocumentFragment();\n"
+        "      for (var k = 0; k < shown.length; k++) {\n"
+        "        var item = shown[k].entry;\n"
+        '        var li = document.createElement("li");\n'
+        '        li.className = "search-result";\n'
+        '        var head = document.createElement("div");\n'
+        '        head.className = "search-result-head";\n'
+        '        var link = document.createElement("a");\n'
+        '        link.href = item.anchor ? (item.path + "#" + item.anchor) : item.path;\n'
+        "        appendHighlighted(link, item.title, terms);\n"
+        '        var meta = document.createElement("span");\n'
+        '        meta.className = "search-result-meta";\n'
+        '        meta.textContent = (KIND_LABEL[item.kind] || item.kind) + " · " + item.section;\n'
+        "        head.appendChild(link);\n"
+        "        head.appendChild(meta);\n"
+        "        li.appendChild(head);\n"
+        "        if (item.snippet) {\n"
+        '          var p = document.createElement("p");\n'
+        '          p.className = "search-result-snippet";\n'
+        "          appendHighlighted(p, item.snippet, terms);\n"
+        "          li.appendChild(p);\n"
+        "        }\n"
+        "        frag.appendChild(li);\n"
+        "      }\n"
+        "      list.appendChild(frag);\n"
+        "      list.hidden = shown.length === 0;\n"
+        "      fallback.hidden = true;\n"
+        "      if (!hits.length) {\n"
+        '        status.textContent = "No matches in the index.";\n'
+        "      } else if (hits.length > limit) {\n"
+        '        status.textContent = "Showing " + limit + " of " + hits.length + " matches.";\n'
+        "      } else {\n"
+        '        status.textContent = hits.length + (hits.length === 1 ? " match." : " matches.");\n'
+        "      }\n"
+        "    });\n"
+        "  }\n"
+        "\n"
+        '  form.addEventListener("submit", function (ev) { ev.preventDefault(); runSearch(); });\n'
+        '  input.addEventListener("input", runSearch);\n'
+        '  clearBtn.addEventListener("click", function () {\n'
+        '    input.value = "";\n'
+        '    scope = "all";\n'
+        "    filters.forEach(function (btn) {\n"
+        '      btn.setAttribute("aria-pressed", btn.dataset.scope === "all" ? "true" : "false");\n'
+        "    });\n"
+        "    runSearch();\n"
+        "    input.focus();\n"
+        "  });\n"
+        "  filters.forEach(function (btn) {\n"
+        '    btn.addEventListener("click", function () {\n'
+        '      scope = btn.dataset.scope || "all";\n'
+        "      filters.forEach(function (other) {\n"
+        '        other.setAttribute("aria-pressed", other === btn ? "true" : "false");\n'
+        "      });\n"
+        "      runSearch();\n"
+        "    });\n"
+        "  });\n"
+        "\n"
+        "  var params = new URLSearchParams(location.search);\n"
+        '  var initial = params.get("q");\n'
+        "  if (initial) {\n"
+        "    input.value = initial;\n"
+        "    runSearch();\n"
+        "  } else {\n"
+        "    loadIndex().then(function (entries) {\n"
+        '      if (entries && !input.value && scope === "all") {\n'
+        '        status.textContent = entries.length + " indexed headings ready.";\n'
+        "      }\n"
+        "    });\n"
+        "  }\n"
+        "})();\n"
+        "</script>"
+    )
+    body = (
+        '<p class="c meta-bar"><span>DESK 04 / INDEX</span> '
+        '<span>OFFLINE</span> <span>ZERO EXTERNAL REQUESTS</span></p>'
+        "<h1>Search &amp; index</h1>"
+        "<p>Filter every heading across the specification, manual, and release archive "
+        "locally in this tab. Nothing is sent anywhere.</p>"
+        '<noscript><p class="small">JavaScript is off. Browse every specification '
+        "section, manual chapter, and release below, or use your browser's "
+        "find-in-page.</p></noscript>"
+        '<section id="search-panel" class="search-panel" aria-label="Offline search" hidden>'
+        '<form id="search-form" class="search-form" role="search">'
+        '<label for="search-input">Search index</label>'
+        '<div class="search-row">'
+        '<input id="search-input" class="search-input" type="search" name="q" '
+        'autocomplete="off" spellcheck="false" '
+        'placeholder="orpheus, stratum 7, graft, canonical">'
+        '<button id="search-clear" class="btn" type="button" hidden>Clear</button>'
+        "</div>"
+        '<div class="search-filters" role="group" aria-label="Filter by document">'
+        '<button type="button" class="search-filter" data-scope="all" aria-pressed="true">All</button>'
+        '<button type="button" class="search-filter" data-scope="spec" aria-pressed="false">Spec</button>'
+        '<button type="button" class="search-filter" data-scope="manual" aria-pressed="false">Manual</button>'
+        '<button type="button" class="search-filter" data-scope="release" aria-pressed="false">Releases</button>'
+        "</div>"
+        "</form>"
+        '<p id="search-status" class="search-status" role="status" aria-live="polite"></p>'
+        '<ol id="search-results" class="search-results" hidden></ol>'
+        "</section>"
+        '<section id="static-index">'
+        f'<h2 id="index-spec"><a href="#index-spec">Specification ({len(sections)} sections)</a></h2>'
+        f'<p class="small">Also available as a <a href="spec/all.html">single-page / print edition</a>.</p>'
+        f"<ul>{spec_items}</ul>"
+        f'<h2 id="index-manual"><a href="#index-manual">Manual ({len(chapters)} chapters)</a></h2>'
+        f"<ul>{manual_items}</ul>"
+        '<h2 id="index-releases"><a href="#index-releases">Releases</a></h2>'
+        '<p class="small">Subscribe via the <a href="feed.xml">Atom release feed</a>.</p>'
+        f"<ul>{release_items}</ul>"
+        "</section>"
+        + search_script
+    )
+    return page(
+        "Search & index",
+        body,
+        current="",
+        depth=0,
+        directory=directory,
+        url_path="search.html",
+        description="Zero-dependency offline search and complete index of the Nether C specification, manual, and releases.",
+        pane_title="search",
+    )
 
 
 def build() -> dict[Path, str]:
     sections = load_sections()
+    chapters = load_chapters()
     return {
         **_build_front_page(sections),
-        **_build_manual(load_chapters()),
+        **_build_manual(chapters),
         **_build_spec(sections),
+        SITE / "search.html": search_page(sections, chapters),
+        SITE / "search-index.json": build_search_index(sections, chapters),
+        SITE / "feed.xml": feed_xml(),
+        SITE / "sitemap.xml": sitemap_xml(sections, chapters),
+        SITE / "robots.txt": robots_txt(),
     }
 
 
