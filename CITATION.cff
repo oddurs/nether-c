@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you cite Nether C, please use the metadata in this file."
+title: "Nether C"
+version: "0.3.0"
+date-released: "2026-11-26"
+type: software
+license: Unlicense
+url: "https://netherc.org"
+repository-code: "https://github.com/oddurs/nether-c"
+abstract: "A C dialect in which nothing runs: programs are buried into content-addressed traces and open holes tracked by a nine-stratum depth calculus."
+authors:
+  - given-names: Oddur
+    family-names: Sigurdsson
+keywords:
+  - programming-languages
+  - effect-systems
+  - content-addressing
+  - staging
+  - provenance

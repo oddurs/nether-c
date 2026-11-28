@@ -1,0 +1,424 @@
+.TH NETHER 1 "2026-11-28" "Nether C 0.3.0" "User Commands"
+.SH NAME
+nether \- the Nether C rites
+.SH SYNOPSIS
+.B nether bury
+.I file.nc
+.RB [ \-\-fuel
+.IR n ]
+.RB [ \-\-json ]
+.br
+.B nether exhume
+.I cairn
+.RB [ \-\-grant
+.IR cap ]...
+.RB [ \-\-declare
+.IR name=value ]...
+.RB [ \-\-clock
+.IR seconds ]
+.RB [ \-\-target
+.IR triple ]
+.RB [ \-\-root
+.IR dir ]
+.RB [ \-\-reach
+.IR host[:port] ]...
+.RB [ \-\-load
+.IR path ]...
+.RB [ \-\-fuel
+.IR n ]
+.RB [ \-\-replay ]
+.RB [ \-\-json ]
+.br
+.B nether lamp
+.I cairn
+.RB [ \-\-provenance
+|
+.B \-\-at
+.I byte
+.RB [ \-\-source
+.IR path ]]
+.RB [ \-\-depth
+.IR n ]
+.RB [ \-\-json ]
+.br
+.B nether cairn
+.I path
+|
+.B \-\-verify
+.I cairn
+.RB [ \-\-json ]
+.br
+.B nether strata
+.I cairn
+.RB [ \-\-json ]
+.br
+.B nether graft
+.I cairn
+.B \-\-replace
+.I cairn
+.B \-\-with
+.I cairn
+.RB [ \-\-fuel
+.IR n ]
+.RB [ \-\-json ]
+.br
+.B nether
+.RB [ \-h | \-\-help
+.RI [ rite ]]
+|
+.RB [ \-V | \-\-version ]
+.SH DESCRIPTION
+Nether C is a C dialect in which nothing runs.
+A program is
+.I buried
+\(em evaluated as far as the world permits \(em and what remains in the
+content-addressed ledger is a
+.I trace
+naming its residue, its deposited values, its witnesses, and the
+.I holes
+the world still owes an answer to.
+.PP
+Every rite accepts
+.BR \-\-json ,
+which writes a single JSON object to standard output and nothing else, and
+.BR \-h / \-\-help .
+Long options also accept
+.BI \-\-flag= value
+syntax, and
+.B \-\-
+ends option parsing.
+Cairn arguments accept a full 64-character lowercase hexadecimal cairn or an
+unambiguous prefix; an ambiguous prefix fails rather than choosing.
+.PP
+Only
+.BR bury ,
+.BR exhume ,
+and
+.B graft
+write to the ledger, and each writes before printing.
+.SH THERE IS NO RUN
+.B nether run
+is refused with exit status
+.B 64
+and explains what to use instead.
+A Nether C program is never executed without producing a trace.
+This requirement is frozen in specification \(sc8.0 alongside canonical
+encoding (\(sc7.1) and node layout (\(sc7.3.1).
+.PP
+Other doctrinal verbs that contradict the model
+.RB ( exec ,
+.BR ascend ,
+.BR print ,
+.BR undo ,
+.BR edit ,
+.BR delete ,
+.BR mutate )
+also exit
+.B 64
+and name the rite that applies.
+.SH RITES
+.TP
+.BI "bury " file.nc " [\-\-fuel " n "] [\-\-json]"
+Evaluate the pure part of
+.I file.nc
+and record a trace in the ledger.
+.B bury
+holds no capabilities; every world-touching expression becomes an open hole.
+Passing
+.B \-\-grant
+to
+.B bury
+exits
+.BR 64 .
+.RS
+.TP
+.BI \-\-fuel " n"
+Set the deterministic evaluation step budget (default: 1000000).
+.TP
+.B \-\-json
+Emit the burial summary as a single JSON object.
+.RE
+.TP
+.BI "exhume " cairn " [options]"
+Grant capabilities to an existing trace, answer matching holes, record every
+answer as a witness, re-bury the residue, and write a new trace without
+modifying the original.
+.RS
+.TP
+.BI \-\-grant " cap"
+Grant one capability (repeatable).
+One capability implies no other.
+Mutually exclusive with
+.BR \-\-replay .
+.TP
+.BI \-\-declare " name=value"
+Declare an environment variable for
+.B \-\-grant env
+(repeatable).
+An empty value
+.RI ( name= )
+declares the name as unset.
+Requires
+.BR "\-\-grant env" .
+.TP
+.BI \-\-clock " seconds"
+Pin the build clock to whole seconds since the Unix epoch.
+Required whenever
+.B env
+is granted; forbidden otherwise.
+.TP
+.BI \-\-target " triple"
+Pin the target triple.
+Required whenever
+.B env
+is granted; forbidden otherwise.
+.TP
+.BI \-\-root " dir"
+Directory against which
+.B disk
+and
+.B disk!
+resolve all paths (given once).
+Required whenever
+.B disk
+or
+.B disk!
+is granted; forbidden otherwise.
+Paths cannot escape the root, including through symbolic links.
+.TP
+.BI \-\-reach " host[:port]"
+Allow
+.B net
+and
+.B net!
+to contact an exact host, optionally restricted to one port (repeatable).
+Requires
+.B \-\-grant net
+or
+.BR "\-\-grant net!" .
+.TP
+.BI \-\-load " path"
+Shared object path searched in order for
+.B unrecorded
+foreign calls (repeatable).
+Requires
+.BR "\-\-grant unrecorded" .
+.TP
+.BI \-\-fuel " n"
+Set the evaluation step budget for re-burying the residue (default: 1000000).
+.TP
+.B \-\-replay
+Grant nothing and replay strictly from recorded witnesses in the ledger.
+Fails if any open hole remains, if the trace reached stratum 8, or if
+re-burial produces a different cairn.
+.TP
+.B \-\-json
+Emit the exhumation or replay result as a single JSON object.
+.RE
+.TP
+.BI "lamp " cairn " [\-\-provenance | \-\-at " byte " [\-\-source " path "]] [\-\-depth " n "] [\-\-json]"
+Carry light down.
+With no mode flags, render the stored value at
+.I cairn
+\(em or, for a trace, every deposited value in the order it was deposited.
+Programs cannot invoke
+.B lamp
+or observe whether anyone is looking.
+.RS
+.TP
+.B \-\-provenance
+Walk backwards from
+.I cairn
+through reverse-index referrers to the nodes that produced or reference it.
+.TP
+.BI \-\-at " byte"
+Inspect a trace's source at 0-based UTF-8 byte offset
+.IR byte ,
+reporting the innermost expression's depth, type, span, responsible
+.B descend
+or call span, and matching recorded nodes (\(sc8.4.1).
+Mutually exclusive with
+.BR \-\-provenance .
+.TP
+.BI \-\-source " path"
+Verify that the bytes at
+.I path
+hash to the trace's recorded source cairn before inspecting
+.BR \-\-at .
+Refuses stale buffers with exit status 1.
+Requires
+.BR \-\-at .
+.TP
+.BI \-\-depth " n"
+Limit the provenance walk depth (default: 8, maximum: 64).
+Requires
+.B \-\-provenance
+or
+.BR \-\-at .
+.TP
+.B \-\-json
+Emit the rendered value, provenance walk, or byte-offset report as JSON.
+.RE
+.TP
+.BI "cairn " path " | \-\-verify " cairn " [\-\-json]"
+Compute the canonical
+.B Bytes
+cairn of a file without modifying the ledger, or verify that an object in the
+ledger still hashes and decodes to its name.
+.RS
+.TP
+.BI \-\-verify " cairn"
+Read and verify the stored object named by
+.IR cairn ,
+reporting what differs if bytes were corrupted or rotted.
+.TP
+.B \-\-json
+Emit the cairn or verification result as a single JSON object.
+.RE
+.TP
+.BI "strata " cairn " [\-\-json]"
+Report the deepest stratum a trace reached, every hole and witness under it
+with source locations, whether the trace is replayable, and whether any
+referenced nodes are missing from the store.
+Refuses inconsistent or corrupt traces with exit status
+.BR 65 .
+.TP
+.BI "graft " cairn " \-\-replace " hole " \-\-with " value " [\-\-fuel " n "] [\-\-json]"
+Answer one open hole with a value already stored in the ledger and re-bury
+only what changed, reporting how many ledger objects were reused versus
+recomputed.
+Refuses already-answered holes with exit status
+.BR 1 .
+.RS
+.TP
+.BI \-\-replace " cairn"
+Cairn of an open hole in the trace.
+.TP
+.BI \-\-with " cairn"
+Cairn of a stored value matching the hole's expected return type.
+.TP
+.BI \-\-fuel " n"
+Set the evaluation step budget for re-burying (default: 1000000).
+.TP
+.B \-\-json
+Emit the graft summary as a single JSON object.
+.RE
+.SH CAPABILITIES
+Capabilities are in bijection with strata 1 through 8 (\(sc9.1).
+Stratum 0
+.RB ( pure )
+needs no grant.
+.TP
+.BR store " (stratum 1)"
+Reading the ledger by cairn.
+.TP
+.BR env " (stratum 2)"
+The frozen environment
+.RB ( \-\-clock ,
+.BR \-\-target ,
+and
+.B \-\-declare
+variables).
+.TP
+.BR disk " (stratum 3)"
+Reading files under
+.BR \-\-root .
+.TP
+.BR disk! " (stratum 4)"
+Creating and modifying files under
+.BR \-\-root .
+.TP
+.BR net " (stratum 5)"
+Fetching from hosts named by
+.BR \-\-reach .
+.TP
+.BR net! " (stratum 6)"
+Sending to hosts named by
+.BR \-\-reach .
+.TP
+.BR entropy " (stratum 7)"
+True randomness (non-re-derivable, replayable from recorded witnesses).
+.TP
+.BR unrecorded " (stratum 8)"
+Foreign code loaded via
+.B \-\-load
+(permanently marks the trace non-replayable).
+.SH ENVIRONMENT
+.TP
+.B NETHER_STORE
+Path to the content-addressed ledger directory.
+If unset or empty, defaults to
+.I .nether
+in the current working directory.
+.SH EXIT STATUS
+Defined by specification \(sc8.8:
+.TP
+.B 0
+Success.
+.TP
+.B 1
+The operation failed for a stated reason (including stale
+.B \-\-source
+buffers, collapsed expressions, or grafting an already-answered hole).
+.TP
+.B 64
+Usage error, including
+.BR "nether run" ,
+doctrinal verb refusals, unknown options, missing required companion flags, or
+passing
+.B \-\-grant
+to
+.BR bury .
+.TP
+.B 65
+The source file or stored trace is malformed, corrupt, or failed replay
+verification.
+.TP
+.B 66
+A cairn or prefix was not found in the ledger.
+.TP
+.B 69
+Capability or operation unavailable in this build or on this host.
+.TP
+.B 70
+Internal error (a bug in the implementation).
+.TP
+.B 75
+Evaluation fuel exhausted.
+.TP
+.B 77
+Reserved for strict-grant modes when a capability is needed and not granted.
+.SH EXAMPLES
+Bury a program and inspect its holes and depth:
+.PP
+.RS
+.nf
+nether bury build.nc
+nether strata 76c4b655
+.fi
+.RE
+.PP
+Exhume with a rooted disk capability and read deposited output:
+.PP
+.RS
+.nf
+nether exhume 76c4b655 \-\-grant disk \-\-root .
+nether lamp <new-cairn>
+.fi
+.RE
+.PP
+Replay a sealed trace with the world switched off:
+.PP
+.RS
+.nf
+nether exhume <sealed-cairn> \-\-replay
+.fi
+.RE
+.SH SEE ALSO
+Specification, executable manual, and the Necropolis browser explorer:
+.br
+.I https://netherc.org
+.PP
+Source repository:
+.br
+.I https://github.com/oddurs/nether-c

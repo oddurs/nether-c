@@ -1,0 +1,102 @@
+#compdef nether
+# Zsh completion for nether — the Nether C rites (`spec/08-rites.md`).
+
+_nether_capabilities() {
+    local -a caps
+    caps=(
+        'store:stratum 1 — reading the ledger by cairn'
+        'env:stratum 2 — the frozen environment'
+        'disk:stratum 3 — reading files'
+        'disk!:stratum 4 — creating and modifying files'
+        'net:stratum 5 — fetching'
+        'net!:stratum 6 — sending'
+        'entropy:stratum 7 — true randomness'
+        'unrecorded:stratum 8 — foreign code'
+    )
+    _describe -t capabilities 'capability' caps
+}
+
+_nether_rites() {
+    local -a rites
+    rites=(
+        'bury:evaluate as far as the world allows; emit a trace'
+        'exhume:grant a stratum, answer holes, emit a deeper trace'
+        'lamp:carry light down: render a value, or its provenance'
+        'cairn:name a thing by its content; verify a name still holds'
+        'strata:which stratum this reached, and the line that took it there'
+        'graft:substitute an answer and re-bury only what changed'
+    )
+    _describe -t rites 'rite' rites
+}
+
+_nether() {
+    local context state state_descr line
+    typeset -A opt_args
+
+    _arguments -C \
+        '(- *)'{-h,--help}'[show help, or usage for one rite]:rite:_nether_rites' \
+        '(- *)'{-V,--version}'[print version]' \
+        '1:rite:_nether_rites' \
+        '*::arg:->rite_args'
+
+    [[ $state == rite_args ]] || return
+
+    case $words[1] in
+        bury)
+            _arguments -s \
+                '--fuel=[evaluation step budget]:steps:' \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for bury]' \
+                '1:source file:_files -g "*.nc"'
+            ;;
+        exhume)
+            _arguments -s \
+                '*--grant=[grant a capability (one stratum at a time)]:capability:_nether_capabilities' \
+                '*--declare=[declare an environment variable]:name=value:' \
+                '--clock=[pin build time in whole seconds since Unix epoch]:seconds:' \
+                '--target=[pin target triple]:triple:' \
+                '--root=[directory root for disk and disk!]:directory:_files -/' \
+                '*--reach=[allow network host (optionally with port)]:host[:port]:' \
+                '*--load=[shared object path for unrecorded calls]:shared object:_files' \
+                '--fuel=[evaluation step budget]:steps:' \
+                '--replay[serve only from the ledger; reach nothing in the world]' \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for exhume]' \
+                '1:trace cairn:'
+            ;;
+        lamp)
+            _arguments -s \
+                '--provenance[walk backwards from a value to what produced it]' \
+                '--at=[inspect trace source at 0-based UTF-8 byte offset]:byte:' \
+                '--source=[verify editor buffer bytes against trace source]:source file:_files -g "*.nc"' \
+                '--depth=[maximum provenance walk depth (default 8, max 64)]:depth:' \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for lamp]' \
+                '1:cairn:'
+            ;;
+        cairn)
+            _arguments -s \
+                '--verify=[verify that a stored cairn still holds]:cairn:' \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for cairn]' \
+                '1:file:_files'
+            ;;
+        strata)
+            _arguments -s \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for strata]' \
+                '1:trace cairn:'
+            ;;
+        graft)
+            _arguments -s \
+                '--replace=[open hole cairn to replace]:hole cairn:' \
+                '--with=[stored value cairn to substitute]:value cairn:' \
+                '--fuel=[evaluation step budget]:steps:' \
+                '--json[write a single JSON object to stdout]' \
+                '(- *)'{-h,--help}'[show usage for graft]' \
+                '1:trace cairn:'
+            ;;
+    esac
+}
+
+_nether "$@"

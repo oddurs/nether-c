@@ -1,21 +1,37 @@
-# `tools/vim/nether.vim`
+# `tools/vim/`
 
-Thin Vim/Neovim adapter for [`nether lamp <cairn> --at <byte>`](../../spec/08-rites.md#841-inspecting-a-byte-offset-in-an-editor).
-There is no language server, no background daemon, and nothing running behind
-your cursor — Vim shells out to `nether lamp` and shows what the ledger already
-knows.
+Vim and Neovim support for Nether C:
+
+- `nether.vim` — thin adapter for [`nether lamp <cairn> --at <byte>`](../../spec/08-rites.md#841-inspecting-a-byte-offset-in-an-editor).
+  There is no language server, no background daemon, and nothing running behind
+  your cursor — Vim shells out to `nether lamp` and shows what the ledger already
+  knows.
+- `ftdetect/nether.vim` — sets `filetype=nether` for `*.nc` files.
+- `syntax/nether.vim` — syntax highlighting for [§03 lexical tokens](../../spec/03-lexical.md)
+  (keywords, prelude types, stratum annotations, cairn literals, strings, byte
+  strings, numbers, and comments).
 
 ## Installation
 
-For a single session, source the script directly:
+For a single session, source the plugin directly:
 
 ```vim
 :source tools/vim/nether.vim
 ```
 
-For permanent use, place or symlink `tools/vim/nether.vim` into a Vim package
-directory (for example `~/.vim/pack/nether/start/nether/plugin/nether.vim`) or
-into Neovim's plugin directory (`~/.config/nvim/plugin/nether.vim`).
+For permanent use with syntax highlighting and filetype detection, install the
+files into a Vim package directory (for example `~/.vim/pack/nether/start/nether/`):
+
+```sh
+pack="$HOME/.vim/pack/nether/start/nether"
+mkdir -p "$pack/plugin" "$pack/ftdetect" "$pack/syntax"
+ln -sf "$PWD/tools/vim/nether.vim"          "$pack/plugin/nether.vim"
+ln -sf "$PWD/tools/vim/ftdetect/nether.vim" "$pack/ftdetect/nether.vim"
+ln -sf "$PWD/tools/vim/syntax/nether.vim"   "$pack/syntax/nether.vim"
+```
+
+For Neovim, use `~/.config/nvim/` in place of `"$pack"` (`plugin/`, `ftdetect/`,
+and `syntax/`).
 
 ## Configuration
 
