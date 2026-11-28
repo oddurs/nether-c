@@ -346,9 +346,12 @@ Adoption work has several independent tracks. This is not one serial implementat
 ### unmarked
 
 - [ ] [`0103`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0103-a-pilot-build-something-real-with-it.md) A pilot: build something real with it <sup>chore · p0 · 4</sup>
-- [ ] [`0105`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0105-a-conformance-suite-for-a-second-implementation.md) A conformance suite for a second implementation <sup>chore · p1 · 0</sup>
 - [ ] [`0106`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0106-a-public-store-and-what-it-costs-to-run.md) A public store, and what it costs to run <sup>chore · p2 · 6</sup>
 - [ ] [`0108`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0108-soak-the-decoder-for-twenty-four-hours.md) Soak the decoder for twenty-four hours <sup>chore · p2 · 0</sup>
+
+### descending
+
+- [ ] [`0105`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0105-a-conformance-suite-for-a-second-implementation.md) A conformance suite for a second implementation <sup>chore · p1 · 0</sup>
 
 ### starved
 
@@ -483,7 +486,7 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 
 ## Unscheduled
 
-`##########` 100% · 32 of 32 done
+`##########` 100% · 33 of 33 done
 
 ### buried
 
@@ -519,4 +522,5 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 - [x] [`0337`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0337-cli-doctrinal-refusals-and-tooling-voice.md) CLI doctrinal refusals and tooling voice <sup>chore · p1 · 0</sup>
 - [x] [`0338`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0338-site-and-necropolis-personality-touches.md) Site and Necropolis personality touches <sup>chore · p1 · 0</sup>
 - [x] [`0339`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0339-editor-grammars-shell-completions-man-page-and-release-packaging.md) Editor grammars, shell completions, man page, and release packaging <sup>feature · p1 · 0</sup>
+- [x] [`0340`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0340-portable-conformance-suite-harness-and-worked-examples.md) Portable conformance suite harness and worked examples <sup>feature · p1 · 0</sup>
 

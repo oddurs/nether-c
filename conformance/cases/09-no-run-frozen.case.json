@@ -1,0 +1,31 @@
+{
+  "id": "09-no-run-frozen",
+  "spec": [
+    "spec/08-rites.md#80-there-is-no-run",
+    "spec/08-rites.md#88-exit-codes"
+  ],
+  "description": "Frozen §8.0 rule: `nether run` and `nether --help run` MUST exit with code 64 and explain what rites to use instead.",
+  "files": {
+    "noop.nc": "@source"
+  },
+  "steps": [
+    {
+      "name": "run_exits_64_and_explains",
+      "args": ["run", "noop.nc"],
+      "expect": {
+        "exit": 64,
+        "stdout_empty": true,
+        "stderr_contains": ["there is no `run`", "bury", "exhume", "lamp"]
+      }
+    },
+    {
+      "name": "help_run_exits_64",
+      "args": ["--help", "run"],
+      "expect": {
+        "exit": 64,
+        "stdout_empty": true,
+        "stderr_contains": ["there is no `run`"]
+      }
+    }
+  ]
+}

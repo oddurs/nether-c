@@ -44,6 +44,19 @@ case "${1:-}" in
     python3 tests/notes/run
     # Mechanized metatheory in `proof/`, rejecting admitted obligations.
     python3 proof/check.py
+    # Portable language-agnostic conformance suite and worked examples.
+    "$0" conformance
+    # Syntax checks for editor grammar and bash completion script.
+    python3 -m json.tool tools/editors/nether.tmLanguage.json > /dev/null
+    bash -n tools/completions/nether.bash
+    ;;
+  conformance)
+    # Build the `nether` binary if absent, then run the portable conformance
+    # suite (`conformance/`) and worked examples (`examples/`).
+    if [ ! -x "$root/target/debug/nether" ] && [ ! -x "$root/target/release/nether" ]; then
+      cargo build --quiet --bin nether
+    fi
+    python3 conformance/run
     ;;
   build)
     cargo build --workspace
@@ -207,7 +220,7 @@ case "${1:-}" in
     ;;
 
   *)
-    echo "usage: scripts/task {fmt|fmt:check|lint|test|workflow:check|graph:check|browser:check|build|proofs|fuzz|site|site:check|gfx|gfx:check|design|design:check|font|font:check|wasm|serve|decay|check|release|release:build}" >&2
+    echo "usage: scripts/task {fmt|fmt:check|lint|test|conformance|workflow:check|graph:check|browser:check|build|proofs|fuzz|site|site:check|gfx|gfx:check|design|design:check|font|font:check|wasm|serve|decay|check|release|release:build}" >&2
     exit 2
     ;;
 esac

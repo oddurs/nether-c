@@ -1,0 +1,71 @@
+{
+  "id": "05-orpheus-rule",
+  "spec": [
+    "spec/01-strata.md#16-the-orpheus-rule",
+    "spec/08-rites.md#88-exit-codes"
+  ],
+  "description": "A shade may be carried and sealed at depth 0, and inspected inside a matching descent; looking at a shade at a shallower stratum is statically refused (exit 65).",
+  "files": {
+    "orpheus_legal.nc": "@source",
+    "orpheus_illegal.nc": "Shade<Bytes> reply = descend net { shade must(get(\"https://example.invalid/x\")) };\nCairn witness = seal reply;\nI64 n = len(look(reply));\ndemand n;\n"
+  },
+  "steps": [
+    {
+      "name": "illegal_look_at_depth_0_refused",
+      "args": ["bury", "orpheus_illegal.nc"],
+      "expect": {
+        "exit": 65,
+        "stdout_empty": true,
+        "stderr_contains": ["shade", "stratum 5", "depth 0"]
+      }
+    },
+    {
+      "name": "legal_carry_seal_and_descend_look_buries",
+      "args": ["bury", "orpheus_legal.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 2,
+          "holes_len": 1
+        }
+      },
+      "capture": {
+        "base": "cairn"
+      }
+    },
+    {
+      "name": "legal_shade_exhumes_cleanly",
+      "args": [
+        "exhume", "$base",
+        "--grant", "env",
+        "--declare", "TOKEN=abcdef",
+        "--clock", "0",
+        "--target", "x86_64-unknown-linux-gnu",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was_it": "sealed",
+          "holes": 0
+        }
+      },
+      "capture": {
+        "sealed": "sealed"
+      }
+    },
+    {
+      "name": "lamp_shows_inspected_length",
+      "args": ["lamp", "$sealed", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "6"
+        }
+      }
+    }
+  ]
+}

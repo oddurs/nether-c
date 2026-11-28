@@ -1,0 +1,103 @@
+{
+  "id": "07-graft-replace",
+  "spec": [
+    "spec/06-evaluation.md#65-residue",
+    "spec/08-rites.md#87-graft"
+  ],
+  "description": "Grafting an open hole with a replacement value reuses unchanged nodes, reaches the exact cairn of exhuming against that value, and refuses grafting an already-answered trace.",
+  "files": {
+    "graft.nc": "@source",
+    "msg.txt": "alpha\n"
+  },
+  "steps": [
+    {
+      "name": "bury_base",
+      "args": ["bury", "graft.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "depth": 3,
+          "holes_len": 1
+        }
+      },
+      "capture": {
+        "base": "cairn",
+        "hole": "holes.0.cairn"
+      }
+    },
+    {
+      "name": "exhume_alpha",
+      "args": ["exhume", "$base", "--grant", "disk", "--root", ".", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was_it": "sealed",
+          "holes": 0
+        }
+      },
+      "capture": {
+        "sealed_alpha": "sealed",
+        "answer_alpha": "answered.0.answer"
+      }
+    },
+    {
+      "name": "update_msg_to_beta",
+      "op": "write_file",
+      "path": "msg.txt",
+      "content": "beta\n"
+    },
+    {
+      "name": "exhume_beta",
+      "args": ["exhume", "$base", "--grant", "disk", "--root", ".", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was_it": "sealed",
+          "holes": 0
+        }
+      },
+      "capture": {
+        "sealed_beta": "sealed",
+        "answer_beta": "answered.0.answer"
+      }
+    },
+    {
+      "name": "graft_base_with_beta_matches_exhume_beta",
+      "args": ["graft", "$base", "--replace", "$hole", "--with", "$answer_beta", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was": "$base",
+          "grafted": "$sealed_beta",
+          "replaced": "$hole",
+          "with": "$answer_beta",
+          "reused_gt": 0
+        }
+      }
+    },
+    {
+      "name": "lamp_grafted_matches_beta",
+      "args": ["lamp", "$sealed_beta", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "head\nv:beta\n"
+        }
+      }
+    },
+    {
+      "name": "graft_already_answered_trace_refused",
+      "args": ["graft", "$sealed_alpha", "--replace", "$answer_alpha", "--with", "$answer_beta"],
+      "expect": {
+        "exit": 1,
+        "stdout_empty": true,
+        "stderr_contains": ["already answered"]
+      }
+    }
+  ]
+}

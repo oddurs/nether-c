@@ -1,0 +1,111 @@
+{
+  "id": "03-open-hole-exhume-replay",
+  "spec": [
+    "spec/06-evaluation.md#66-exhumation",
+    "spec/06-evaluation.md#67-replay",
+    "spec/08-rites.md#83-exhume"
+  ],
+  "description": "Bury leaves a stratum-3 disk hole; exhume with --grant disk --root seals it; deleting the source file leaves --replay byte-identical.",
+  "files": {
+    "disk_read.nc": "@source",
+    "input.txt": "obsidian\n"
+  },
+  "steps": [
+    {
+      "name": "bury_leaves_one_disk_hole",
+      "args": ["bury", "disk_read.nc", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn_is_cairn": true,
+          "depth": 3,
+          "holes_len": 1,
+          "holes.0.call": "read",
+          "holes.0.stratum": 3
+        }
+      },
+      "capture": {
+        "base": "cairn"
+      }
+    },
+    {
+      "name": "exhume_without_grant_is_unchanged",
+      "args": ["exhume", "$base", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was": "$base",
+          "sealed": "$base",
+          "was_it": "unchanged",
+          "holes": 1
+        }
+      }
+    },
+    {
+      "name": "replay_on_open_trace_refused",
+      "args": ["exhume", "$base", "--replay"],
+      "expect": {
+        "exit": 1,
+        "stdout_empty": true,
+        "stderr_contains": ["read"]
+      }
+    },
+    {
+      "name": "exhume_with_disk_grant_seals",
+      "args": ["exhume", "$base", "--grant", "disk", "--root", ".", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "was": "$base",
+          "sealed_is_cairn": true,
+          "was_it": "sealed",
+          "depth": 3,
+          "holes": 0
+        }
+      },
+      "capture": {
+        "sealed": "sealed"
+      }
+    },
+    {
+      "name": "lamp_shows_deposit",
+      "args": ["lamp", "$sealed", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "shows": "read:obsidian\n"
+        }
+      }
+    },
+    {
+      "name": "remove_disk_file_before_replay",
+      "op": "delete_file",
+      "path": "input.txt"
+    },
+    {
+      "name": "offline_replay_identical_json",
+      "args": ["exhume", "$sealed", "--replay", "--json"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "json": {
+          "cairn": "$sealed",
+          "identical": true
+        }
+      }
+    },
+    {
+      "name": "offline_replay_identical_text",
+      "args": ["exhume", "$sealed", "--replay"],
+      "expect": {
+        "exit": 0,
+        "stderr_empty": true,
+        "stdout_exact": "identical.\n"
+      }
+    }
+  ]
+}

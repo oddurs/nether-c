@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "domain": "netherc/cairn/v4\u0000",
+  "domain_hex": "6e6574686572632f636169726e2f763400",
+  "spec": [
+    "spec/07-ledger.md#71-canonical-encoding",
+    "spec/07-ledger.md#711-what-a-decoder-must-reject",
+    "spec/07-ledger.md#72-cairns",
+    "spec/07-ledger.md#731-node-encoding"
+  ],
+  "values": [
+    {
+      "id": "u0",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Unit value (tag 0x00, empty payload)",
+      "value": {
+        "type": "U0"
+      },
+      "bytes": "00",
+      "cairn": "2402aff9a7a7e7f76d7e22272471e572a6069103ceea2c1b611d38e20249d024"
+    },
+    {
+      "id": "bool_false",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Bool false (tag 0x01, 0x00)",
+      "value": {
+        "type": "Bool",
+        "value": false
+      },
+      "bytes": "0100",
+      "cairn": "498b171066ff34c4284ef9ac918c2960042ebd2f708c46890fb3716c335d0c3a"
+    },
+    {
+      "id": "bool_true",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Bool true (tag 0x01, 0x01)",
+      "value": {
+        "type": "Bool",
+        "value": true
+      },
+      "bytes": "0101",
+      "cairn": "5382b21e3b50ac7100f5c3b0d2e18240201085bc18f0966e07ef97fc59486b9b"
+    },
+    {
+      "id": "i64_zero",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "I64 zero (big-endian two's complement)",
+      "value": {
+        "type": "I64",
+        "value": 0
+      },
+      "bytes": "020000000000000000",
+      "cairn": "a11590a77748a9aa95a92067f46e517088401eda9eae1034320b78445eca4e2e"
+    },
+    {
+      "id": "i64_one",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "I64 one",
+      "value": {
+        "type": "I64",
+        "value": 1
+      },
+      "bytes": "020000000000000001",
+      "cairn": "55d1918aba048d8f2c42cdd41e4f02e348d9be147d88b1889afd7ed5a2a1a974"
+    },
+    {
+      "id": "i64_neg_one",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "I64 negative one (all 0xff)",
+      "value": {
+        "type": "I64",
+        "value": -1
+      },
+      "bytes": "02ffffffffffffffff",
+      "cairn": "c5f5c0e216c6786eebca2fd703b030cef1a968a77d1da504238cf6091119b4c0"
+    },
+    {
+      "id": "i64_max",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "I64 maximum (2^63 - 1)",
+      "value": {
+        "type": "I64",
+        "value": 9223372036854775807
+      },
+      "bytes": "027fffffffffffffff",
+      "cairn": "26f20d7baad4e995783a33069c999dec7b503aa438511655b602dc77e5a5a501"
+    },
+    {
+      "id": "i64_min",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "I64 minimum (-2^63)",
+      "value": {
+        "type": "I64",
+        "value": -9223372036854775808
+      },
+      "bytes": "028000000000000000",
+      "cairn": "5431628f99909b0bf3dab44dbeb441f1e82cae1905f2226001e5402b06dd43a4"
+    },
+    {
+      "id": "bytes_empty",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Empty Bytes with fixed 8-byte u64 big-endian length 0",
+      "value": {
+        "type": "Bytes",
+        "hex": ""
+      },
+      "bytes": "030000000000000000",
+      "cairn": "026a58b06d792c2f74bc1cef793ad10df412d3ddaca9e17e9aa41fe2fbea7770",
+      "file_bytes": ""
+    },
+    {
+      "id": "bytes_ascii",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "ASCII Bytes (u64 length 6)",
+      "value": {
+        "type": "Bytes",
+        "hex": "6e6574686572"
+      },
+      "bytes": "0300000000000000066e6574686572",
+      "cairn": "481f03594c8e3b1bcdbd7ce472bd435355635af9718741fc03e9859ce5a3c1b0",
+      "file_bytes": "6e6574686572"
+    },
+    {
+      "id": "bytes_non_utf8",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Arbitrary non-UTF-8 Bytes",
+      "value": {
+        "type": "Bytes",
+        "hex": "00ff0a7f80"
+      },
+      "bytes": "03000000000000000500ff0a7f80",
+      "cairn": "3211b13799df450eeb3112db55bebcacfe358cdae670a8001fb1d29d9e126237",
+      "file_bytes": "00ff0a7f80"
+    },
+    {
+      "id": "str_empty",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Empty Str (u64 length 0)",
+      "value": {
+        "type": "Str",
+        "value": ""
+      },
+      "bytes": "040000000000000000",
+      "cairn": "b68422b51b700a5c8959ded885e340fcbb7c3ae8aac071d672f61eb0701d44f7"
+    },
+    {
+      "id": "str_ascii",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "ASCII Str",
+      "value": {
+        "type": "Str",
+        "value": "hello world"
+      },
+      "bytes": "04000000000000000b68656c6c6f20776f726c64",
+      "cairn": "a6a1e9ccbda965b3a3d97c06325463f23a3e5ade0a8303bec1940d4b3d3de77a"
+    },
+    {
+      "id": "str_utf8_nfc",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Multibyte UTF-8 Str (NFC e-acute + em-dash; u64 byte length, not codepoint count)",
+      "value": {
+        "type": "Str",
+        "value": "café — 0"
+      },
+      "bytes": "04000000000000000b636166c3a920e280942030",
+      "cairn": "732976d37da34dfe2c8cf242859bf67959c1819fb494f7710ca381bd162263dc"
+    },
+    {
+      "id": "str_utf8_nfd",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Unnormalized NFD Str (e + combining acute; encoder MUST NOT normalize per rule 6)",
+      "value": {
+        "type": "Str",
+        "value": "café — 0"
+      },
+      "bytes": "04000000000000000c63616665cc8120e280942030",
+      "cairn": "cb8fb32b86f3456fb2653206f1e155c4fffa508d79ba7b05d48d4bb6ef46642e"
+    },
+    {
+      "id": "cairn_of_u0",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Cairn value wrapping the cairn of U0",
+      "value": {
+        "type": "Cairn",
+        "value": "2402aff9a7a7e7f76d7e22272471e572a6069103ceea2c1b611d38e20249d024"
+      },
+      "bytes": "052402aff9a7a7e7f76d7e22272471e572a6069103ceea2c1b611d38e20249d024",
+      "cairn": "35d01f3ab0362afe879eed26bd3d9dd00138c678d112cef00bfe3f4d9e8423df"
+    },
+    {
+      "id": "shade_stratum_5",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Shade carrying a stratum-5 value cairn",
+      "value": {
+        "type": "Shade",
+        "origin": 5,
+        "value": "481f03594c8e3b1bcdbd7ce472bd435355635af9718741fc03e9859ce5a3c1b0"
+      },
+      "bytes": "0605481f03594c8e3b1bcdbd7ce472bd435355635af9718741fc03e9859ce5a3c1b0",
+      "cairn": "8c0aab5e444013d9c2d844cab9d236dd460880c1b16f1a2c6284c8655f07ec9b"
+    },
+    {
+      "id": "refusal_absent",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x00 (absent)",
+      "value": {
+        "type": "Refusal",
+        "code": 0,
+        "name": "absent"
+      },
+      "bytes": "0800",
+      "cairn": "f51d2880e6690e4b9e52052eec97aedecfc1b0f9015f76478d595677b73a50ad"
+    },
+    {
+      "id": "refusal_denied",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x01 (denied)",
+      "value": {
+        "type": "Refusal",
+        "code": 1,
+        "name": "denied"
+      },
+      "bytes": "0801",
+      "cairn": "d10a53d12f767dfd819935bac5abc3e36f741480225639e284df6c39346bf5b4"
+    },
+    {
+      "id": "refusal_malformed",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x02 (malformed)",
+      "value": {
+        "type": "Refusal",
+        "code": 2,
+        "name": "malformed"
+      },
+      "bytes": "0802",
+      "cairn": "4b7b70dfa022d549c450c7ecf8799fa64e12568c701c75a276ceff6640992330"
+    },
+    {
+      "id": "refusal_unreachable",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x03 (unreachable)",
+      "value": {
+        "type": "Refusal",
+        "code": 3,
+        "name": "unreachable"
+      },
+      "bytes": "0803",
+      "cairn": "4b76d65e218ab15f4a6c48532ba42d6bb23d982aa687552345853d7ea066e22b"
+    },
+    {
+      "id": "refusal_exhausted",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x04 (exhausted)",
+      "value": {
+        "type": "Refusal",
+        "code": 4,
+        "name": "exhausted"
+      },
+      "bytes": "0804",
+      "cairn": "a9f7522f839490a34eb177cbc2b4bd42f463c263d2ff7f0d911110ecd9a6c990"
+    },
+    {
+      "id": "refusal_conflict",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Refusal code 0x05 (conflict)",
+      "value": {
+        "type": "Refusal",
+        "code": 5,
+        "name": "conflict"
+      },
+      "bytes": "0805",
+      "cairn": "8b139024133498b82b1462dfc1599e98b24e4649a792457aae92721439fff264"
+    },
+    {
+      "id": "answer_given_i64",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Answer::Given(I64(42))",
+      "value": {
+        "type": "Answer",
+        "given": true,
+        "value": {
+          "type": "I64",
+          "value": 42
+        }
+      },
+      "bytes": "070002000000000000002a",
+      "cairn": "594919db8807b0103fbe2a75211043c317e5536f867e352c02996003b4dd7030"
+    },
+    {
+      "id": "answer_refused_denied",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Answer::Refused(denied)",
+      "value": {
+        "type": "Answer",
+        "given": false,
+        "refusal": {
+          "code": 1,
+          "name": "denied"
+        }
+      },
+      "bytes": "070101",
+      "cairn": "928ff8603823531c6e2fd83a024f816763de5304f5f6bbd0b9d36f736fe36a0c"
+    },
+    {
+      "id": "array_empty",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Empty Array (tag 0x11, u64 count 0)",
+      "value": {
+        "type": "Array",
+        "items": []
+      },
+      "bytes": "110000000000000000",
+      "cairn": "8ee6dd6480d4612d24753d4638045b66ede64af93047d716e96718731ca5f875"
+    },
+    {
+      "id": "array_i64_triple",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Array of three I64 values [1, 2, 3]",
+      "value": {
+        "type": "Array",
+        "items": [
+          {
+            "type": "I64",
+            "value": 1
+          },
+          {
+            "type": "I64",
+            "value": 2
+          },
+          {
+            "type": "I64",
+            "value": 3
+          }
+        ]
+      },
+      "bytes": "110000000000000003020000000000000001020000000000000002020000000000000003",
+      "cairn": "6cbb7eb43f6c085774fe3eaabb0834f3074354aa0298cca0a5a2b8a949dc2eaa"
+    },
+    {
+      "id": "struct_point",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Nominal Struct in declaration order (not alphabetical)",
+      "value": {
+        "type": "Struct",
+        "name": "Point",
+        "fields": [
+          {
+            "type": "I64",
+            "value": 10
+          },
+          {
+            "type": "Str",
+            "value": "north"
+          }
+        ]
+      },
+      "bytes": "100000000000000005506f696e74000000000000000202000000000000000a0400000000000000056e6f727468",
+      "cairn": "108cfb8665ffbe8dc8a28c6898f6840702b8524456969831b624c06ea34c2f93"
+    },
+    {
+      "id": "struct_dep",
+      "spec": "spec/07-ledger.md#71-canonical-encoding",
+      "description": "Package Dep Struct containing Str alias and Cairn",
+      "value": {
+        "type": "Struct",
+        "name": "Dep",
+        "fields": [
+          {
+            "type": "Str",
+            "value": "core"
+          },
+          {
+            "type": "Cairn",
+            "value": "2402aff9a7a7e7f76d7e22272471e572a6069103ceea2c1b611d38e20249d024"
+          }
+        ]
+      },
+      "bytes": "1000000000000000034465700000000000000002040000000000000004636f7265052402aff9a7a7e7f76d7e22272471e572a6069103ceea2c1b611d38e20249d024",
+      "cairn": "e14f656ae6433187d63dd973b04195c7f865c6bf572f4c9f9036d13bab34703a"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node_literal",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Literal node (kind 0x00) holding I64(7)",
+      "node": {
+        "kind": "Literal",
+        "value": {
+          "type": "I64",
+          "value": 7
+        }
+      },
+      "bytes": "2000020000000000000007",
+      "cairn": "3820619e461795a3cc086a9b2eb1a7d44d6e6b99dae673bdaf0fe33bc194ea65"
+    },
+    {
+      "id": "node_apply",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Apply node (kind 0x01) with two arguments",
+      "node": {
+        "kind": "Apply",
+        "function": "aa8a4c9be0e326f4c934dc97e5a1f1daf3c5dae598294a7ca45e5e66f5d90715",
+        "args": [
+          "21ee4aa99930586eebefb6cf68346ef99af05a0990e92304afb6329b2303ab0a",
+          "6c4828f5f0d2dc827aee063a93aa8f53d34275fe62c2dd441359219a41dd4b02"
+        ],
+        "result": "bb336152fdfef71665aa241da38276d89e2e1327d5428a1abc29c98ec26c42f9"
+      },
+      "bytes": "2001aa8a4c9be0e326f4c934dc97e5a1f1daf3c5dae598294a7ca45e5e66f5d90715000000000000000221ee4aa99930586eebefb6cf68346ef99af05a0990e92304afb6329b2303ab0a6c4828f5f0d2dc827aee063a93aa8f53d34275fe62c2dd441359219a41dd4b02bb336152fdfef71665aa241da38276d89e2e1327d5428a1abc29c98ec26c42f9",
+      "cairn": "956261a65e4057f5620e4a4ed54c4e6830ea2eac1b163629eda26aa0881b1053"
+    },
+    {
+      "id": "node_hole",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Hole node (kind 0x02) for stratum-3 read",
+      "node": {
+        "kind": "Hole",
+        "call": {
+          "function": "read",
+          "args": [
+            "7abe280cdada6667c7779165fe0f7e227d7b3fbf6448f0e505cafa48ee4ab02e"
+          ]
+        },
+        "stratum": 3,
+        "span": {
+          "source": "8d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f",
+          "start": 10,
+          "end": 35
+        }
+      },
+      "bytes": "200200000000000000047265616400000000000000017abe280cdada6667c7779165fe0f7e227d7b3fbf6448f0e505cafa48ee4ab02e038d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f000000000000000a0000000000000023",
+      "cairn": "33c087b6e63aeb86a6c148143d330bf4fca02869ffa53376d7ce22552e964daf"
+    },
+    {
+      "id": "node_deposit",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Deposit node (kind 0x03)",
+      "node": {
+        "kind": "Deposit",
+        "value": "5bae06df6309437c3e0aecce569a8ac5b62f5fbc57ee3cbb0856f72a5d554292",
+        "span": {
+          "source": "8d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f",
+          "start": 0,
+          "end": 9
+        }
+      },
+      "bytes": "20035bae06df6309437c3e0aecce569a8ac5b62f5fbc57ee3cbb0856f72a5d5542928d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f00000000000000000000000000000009",
+      "cairn": "1cf22dfd896e6cd7dfa0b2cee6fe09bfc52138115ea3ee7c8f321c78dc699640"
+    },
+    {
+      "id": "node_witness",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Witness node (kind 0x04) for stratum-2 env",
+      "node": {
+        "kind": "Witness",
+        "stratum": 2,
+        "call": {
+          "function": "env",
+          "args": [
+            "f3c0b71c80378c263768a9b8fdb14f390d545c6ea38f200a3f7a571a3cc4b3a6"
+          ]
+        },
+        "answer": "865910fc4826310e86bc14fd1318e4188550b53009428e16760c0817067779f3",
+        "span": {
+          "source": "8d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f",
+          "start": 0,
+          "end": 12
+        }
+      },
+      "bytes": "2004020000000000000003656e760000000000000001f3c0b71c80378c263768a9b8fdb14f390d545c6ea38f200a3f7a571a3cc4b3a6865910fc4826310e86bc14fd1318e4188550b53009428e16760c0817067779f38d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f0000000000000000000000000000000c",
+      "cairn": "2ec629a31aa5707f3afbf74352d2918adad2fd232228918a02c965a0d3a94282"
+    },
+    {
+      "id": "node_trace_pure",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Trace node (kind 0x05) at depth 0 with one deposit",
+      "node": {
+        "kind": "Trace",
+        "residue": "026a58b06d792c2f74bc1cef793ad10df412d3ddaca9e17e9aa41fe2fbea7770",
+        "holes": [],
+        "witnesses": [],
+        "deposits": [
+          "1cf22dfd896e6cd7dfa0b2cee6fe09bfc52138115ea3ee7c8f321c78dc699640"
+        ],
+        "source": "8d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f",
+        "depth": 0,
+        "unrecorded": false
+      },
+      "bytes": "2005026a58b06d792c2f74bc1cef793ad10df412d3ddaca9e17e9aa41fe2fbea77700000000000000000000000000000000000000000000000011cf22dfd896e6cd7dfa0b2cee6fe09bfc52138115ea3ee7c8f321c78dc6996408d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f0000",
+      "cairn": "2bd01a97102ec06fb94577a018b6a41a8281add4d332e1721ba0b72bc628bb01"
+    },
+    {
+      "id": "node_trace_unrecorded",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "description": "Trace node (kind 0x05) at depth 8 with stratum-8 mark set",
+      "node": {
+        "kind": "Trace",
+        "residue": "026a58b06d792c2f74bc1cef793ad10df412d3ddaca9e17e9aa41fe2fbea7770",
+        "holes": [],
+        "witnesses": [
+          "2ec629a31aa5707f3afbf74352d2918adad2fd232228918a02c965a0d3a94282"
+        ],
+        "deposits": [],
+        "source": "8d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f",
+        "depth": 8,
+        "unrecorded": true
+      },
+      "bytes": "2005026a58b06d792c2f74bc1cef793ad10df412d3ddaca9e17e9aa41fe2fbea7770000000000000000000000000000000012ec629a31aa5707f3afbf74352d2918adad2fd232228918a02c965a0d3a9428200000000000000008d6f5184481ea5b3eac3548859655e25f31303b568a2dfcadc0b5bbb3ad0851f0801",
+      "cairn": "dfa5a2a4e454ec3a158cff0fc865cdd2fca84a1ab63eb3eb4daeb27dbe70b1b6"
+    }
+  ],
+  "invalid": [
+    {
+      "id": "empty_input",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "truncated",
+      "reason": "empty byte string",
+      "bytes": ""
+    },
+    {
+      "id": "unknown_tag_0x09",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "unknown_tag",
+      "reason": "tag byte 0x09 is unassigned",
+      "bytes": "09"
+    },
+    {
+      "id": "unknown_tag_0xff",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "unknown_tag",
+      "reason": "tag byte 0xff is unassigned",
+      "bytes": "ff"
+    },
+    {
+      "id": "bad_bool_0x02",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "bad_bool",
+      "reason": "Bool payload other than 0x00 or 0x01",
+      "bytes": "0102"
+    },
+    {
+      "id": "truncated_i64",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "truncated",
+      "reason": "I64 payload shorter than 8 bytes",
+      "bytes": "02000000"
+    },
+    {
+      "id": "truncated_bytes_payload",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "truncated",
+      "reason": "Bytes length exceeds remaining bytes",
+      "bytes": "0300000000000000040102"
+    },
+    {
+      "id": "invalid_utf8_str",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "invalid_utf8",
+      "reason": "Str payload is not well-formed UTF-8",
+      "bytes": "040000000000000002fffe"
+    },
+    {
+      "id": "shade_stratum_9",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "invalid_stratum",
+      "reason": "Shade origin byte greater than 8",
+      "bytes": "06090000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "id": "bad_answer_discriminant",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "bad_answer",
+      "reason": "Answer discriminant other than 0x00 or 0x01",
+      "bytes": "070200"
+    },
+    {
+      "id": "bad_refusal_code",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "bad_refusal",
+      "reason": "Refusal code greater than 0x05",
+      "bytes": "0806"
+    },
+    {
+      "id": "empty_struct_name",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "empty_struct_name",
+      "reason": "Struct name is empty",
+      "bytes": "1000000000000000000000000000000000"
+    },
+    {
+      "id": "invalid_utf8_struct_name",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "invalid_utf8",
+      "reason": "Struct name is not well-formed UTF-8",
+      "bytes": "100000000000000002c0af0000000000000000"
+    },
+    {
+      "id": "array_count_exceeds_remaining",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "truncated",
+      "reason": "Array count exceeds remaining bytes",
+      "bytes": "11000000000000000500"
+    },
+    {
+      "id": "trailing_bytes_after_u0",
+      "spec": "spec/07-ledger.md#711-what-a-decoder-must-reject",
+      "category": "trailing_bytes",
+      "reason": "trailing bytes after a complete value",
+      "bytes": "0000"
+    },
+    {
+      "id": "unknown_node_kind",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "unknown_node_kind",
+      "reason": "Node kind byte 0x06 is unassigned",
+      "bytes": "2006"
+    },
+    {
+      "id": "hole_stratum_9",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "invalid_stratum",
+      "reason": "Hole stratum greater than 8",
+      "bytes": "2002000000000000000472656164000000000000000009000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "id": "hole_empty_call_name",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "empty_call_name",
+      "reason": "Call with empty function name",
+      "bytes": "20020000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "id": "deposit_backwards_span",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "backwards_span",
+      "reason": "Span end is before start",
+      "bytes": "200300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a0000000000000005"
+    },
+    {
+      "id": "trace_depth_9",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "invalid_stratum",
+      "reason": "Trace depth greater than 8",
+      "bytes": "2005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000900"
+    },
+    {
+      "id": "trace_bad_mark",
+      "spec": "spec/07-ledger.md#731-node-encoding",
+      "category": "bad_mark",
+      "reason": "Trace stratum-8 mark other than 0x00 or 0x01",
+      "bytes": "2005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002"
+    }
+  ]
+}
