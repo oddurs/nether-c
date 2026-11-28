@@ -13,8 +13,96 @@ const button = (text, action, className) => {
   b.addEventListener("click", action);
   return b;
 };
-let graph, navigation, worker, timer, copyTimer;
+let graph, navigation, worker, timer, copyTimer, shareTimer;
 let shown = { incoming: PAGE_SIZE, outgoing: PAGE_SIZE };
+
+const MAX_HASH_BYTES = 16 * 1024;
+const MAX_HASH_CHARS = 24576;
+const utf8Encoder = new TextEncoder();
+
+const EXAMPLES = {
+  "disk-hole": `// A browser holds no disk. Expect one deposit and one unanswered hole.
+Bytes@3 src = must(descend disk { read("main.nc") });
+
+U0 note()
+{
+  b"a deposit that happened";
+}
+
+demand note();
+demand src;
+`,
+  "pure-deposit": `// Depth 0: pure arithmetic and deposits. Sealed immediately, zero holes.
+U0 greet()
+{
+  "Hello from the nether\\n";
+}
+
+demand greet();
+`,
+  "orpheus-refusal": `// The Orpheus rule: carrying a shade up is free; looking at depth 0 is refused.
+Shade<Bytes> reply = descend net { shade must(get("https://example.invalid/index.json")) };
+
+Cairn witness = seal reply;
+I64 n = len(look(reply));
+
+demand n;
+`,
+  "loop-fold": `// Pure loops fold during burial. Only the final value survives in the trace.
+I64 sum_to(I64 n)
+{
+  I64 total = 0;
+  I64 i = 1;
+  while (i <= n) {
+    total = total + i;
+    i = i + 1;
+  }
+  return total;
+}
+
+U0 report()
+{
+  sum_to(10);
+}
+
+demand report();
+`,
+};
+
+function encodeBase64Url(text) {
+  const bytes = utf8Encoder.encode(text);
+  if (bytes.length > MAX_HASH_BYTES) return null;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeBase64Url(encoded) {
+  if (!encoded || encoded.length > MAX_HASH_CHARS || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+  const padded = encoded.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((encoded.length + 3) % 4);
+  try {
+    const binary = atob(padded);
+    if (binary.length > MAX_HASH_BYTES) return null;
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return utf8.decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function loadHashSource() {
+  const hash = location.hash || "";
+  if (!hash.startsWith("#src=")) return false;
+  const decoded = decodeBase64Url(hash.slice(5));
+  if (decoded === null) return false;
+  $("source").value = decoded;
+  const panel = document.querySelector(".nc-source");
+  if (panel) panel.open = true;
+  return true;
+}
 
 function visit(id) {
   navigation.visit(id);
@@ -242,4 +330,35 @@ $("copy").addEventListener("click", async () => {
     copyTimer = setTimeout(() => { $("copy").textContent = "Copy full cairn"; }, 1500);
   } catch { $("state").textContent = "Clipboard unavailable. Select and copy the full cairn shown below."; }
 });
+for (const btn of document.querySelectorAll(".nc-example[data-example]")) {
+  btn.addEventListener("click", () => {
+    const source = EXAMPLES[btn.dataset.example];
+    if (source === undefined) return;
+    $("source").value = source;
+    bury();
+  });
+}
+$("share")?.addEventListener("click", async () => {
+  const encoded = encodeBase64Url($("source").value);
+  if (encoded === null) {
+    $("state").textContent = "Source exceeds the 16 KiB URL hash limit.";
+    return;
+  }
+  const url = new URL(location.href);
+  url.hash = `src=${encoded}`;
+  try { history.replaceState(null, "", url); } catch {}
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $("state").textContent = "Shareable link copied.";
+    $("share").textContent = "Link copied";
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => { $("share").textContent = "Copy link"; }, 1500);
+  } catch {
+    $("state").textContent = "Shareable link placed in the address bar.";
+  }
+});
+window.addEventListener("hashchange", () => {
+  if (loadHashSource()) bury();
+});
+loadHashSource();
 bury();

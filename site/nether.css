@@ -267,6 +267,7 @@ body.terminal { max-width: 1320px; padding: 1rem 1rem 3rem; }
   border-color: var(--bevel-hi) var(--bevel-lo) var(--bevel-lo) var(--bevel-hi);
   background: var(--raised);
   color: var(--ink);
+  line-height: 1.5;
   text-decoration: none;
   cursor: pointer;
 }
@@ -520,6 +521,10 @@ main > p:not(.meta-bar):not(.center),
 main > ul,
 main > ol,
 main > blockquote,
+.spec-chapter > p:not(.meta-bar):not(.center),
+.spec-chapter > ul,
+.spec-chapter > ol,
+.spec-chapter > blockquote,
 .plaque p,
 div.box p:not(.meta-bar):not(.center) {
   max-width: 58ch;
@@ -835,6 +840,7 @@ body.necropolis { max-width: 1248px; padding: var(--step) var(--tight) var(--gap
 }
 .necropolis .nc-navigation button,
 .necropolis #bury,
+.necropolis #share,
 .necropolis #copy,
 .necropolis #cancel {
   border: 2px solid;
@@ -846,6 +852,7 @@ body.necropolis { max-width: 1248px; padding: var(--step) var(--tight) var(--gap
 .necropolis .nc-inspector #copy { background: var(--ground); }
 .necropolis .nc-navigation button:hover:not(:disabled),
 .necropolis #bury:hover:not(:disabled),
+.necropolis #share:hover:not(:disabled),
 .necropolis #copy:hover:not(:disabled),
 .necropolis #cancel:hover:not(:disabled) {
   background: var(--accent);
@@ -854,18 +861,37 @@ body.necropolis { max-width: 1248px; padding: var(--step) var(--tight) var(--gap
 }
 .necropolis .nc-navigation button:active:not(:disabled),
 .necropolis #bury:active:not(:disabled),
+.necropolis #share:active:not(:disabled),
 .necropolis #copy:active:not(:disabled),
 .necropolis #cancel:active:not(:disabled) {
   border-color: var(--bevel-lo) var(--bevel-hi) var(--bevel-hi) var(--bevel-lo);
 }
 .necropolis .nc-navigation button:disabled,
 .necropolis #bury:disabled,
+.necropolis #share:disabled,
 .necropolis #copy:disabled,
 .necropolis #cancel:disabled {
   border-style: dotted;
   border-color: var(--dimmer);
   background: var(--ground);
   color: var(--dim);
+}
+.nc-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hair);
+  margin: var(--hair) 0;
+}
+.necropolis .nc-example {
+  padding: 8px 12px;
+  font-size: var(--type-body);
+  text-align: center;
+}
+.nc-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hair);
 }
 .nc-eyebrow, .nc-private, .nc-caption, .nc-footer { color: var(--dim); }
 .necropolis .nc-eyebrow { font-size: var(--type-body); letter-spacing: .125em; }
@@ -1090,6 +1116,124 @@ pre.glyph-grid[data-weight="bold"] { color: var(--accent); }
   color: var(--dim);
 }
 
+/* --- search & single-page spec -------------------------------------------- */
+
+.search-panel[hidden],
+.search-results[hidden],
+#static-index[hidden],
+#search-clear[hidden] { display: none !important; }
+
+.search-panel {
+  margin: 0 0 1.5rem;
+  padding: .85rem 1rem;
+  border: 2px solid;
+  border-color: var(--bevel-hi) var(--bevel-lo) var(--bevel-lo) var(--bevel-hi);
+  background: var(--raised);
+}
+.search-form label {
+  display: block;
+  margin-bottom: .35rem;
+  color: var(--dim);
+  font-size: var(--type-fine);
+  letter-spacing: .125em;
+  text-transform: uppercase;
+}
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: stretch;
+}
+.search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: .45rem .65rem;
+  border: 2px solid var(--dimmer);
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+.search-input::placeholder { color: var(--dim); }
+.search-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .75rem 0 .5rem;
+}
+.search-filter {
+  padding: .3rem .65rem;
+  border: 2px solid;
+  border-color: var(--bevel-hi) var(--bevel-lo) var(--bevel-lo) var(--bevel-hi);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--type-fine);
+  line-height: 1.5;
+  letter-spacing: .125em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.search-filter:hover, .search-filter:focus-visible {
+  background: var(--accent);
+  color: var(--ground);
+}
+.search-filter[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ground);
+}
+.search-status { margin: .5rem 0 0; color: var(--dim); }
+.search-results {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+.search-results li { margin: 0; }
+.search-result {
+  padding: .7rem .85rem;
+  border: 1px solid var(--dimmer);
+  background: var(--ground);
+}
+.search-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1ch;
+  margin-bottom: .35rem;
+}
+.search-result-head a { font-weight: bold; overflow-wrap: anywhere; }
+.search-result-meta {
+  color: var(--dim);
+  font-size: var(--type-fine);
+  letter-spacing: .125em;
+  text-transform: uppercase;
+}
+.search-result-snippet {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.search-result mark {
+  background: var(--accent);
+  color: var(--sunk);
+  padding: 0 2px;
+}
+
+.spec-chapter {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 3px double var(--dim);
+}
+.spec-chapter:first-of-type { margin-top: 1.5rem; }
+
 @media (forced-colors: active) {
   .gauge span { border: 1px solid CanvasText; }
   .gauge span.lit { background: Highlight; border-color: Highlight; }
@@ -1108,12 +1252,14 @@ pre.glyph-grid[data-weight="bold"] { color: var(--accent); }
   }
   body, body.terminal { max-width: none; padding: 0; }
   .terminal-title, .directory, nav.bar, .terminal-status, footer,
-  .complaints, a.skip, .gauge, img.rule, .copy-btn { display: none !important; }
+  .complaints, a.skip, .gauge, img.rule, .copy-btn, .search-panel { display: none !important; }
   main :is(h2, h3)[id] > a::after { content: none; }
   .terminal-workspace { display: block; border: 0; }
   .terminal-header { border: 0; padding: 0 0 .5rem; }
   .pane-title { border-bottom: 1px solid black; color: black; }
   .terminal main { padding: .5rem 0; }
+  .spec-chapter { border-top: 0; margin-top: 0; padding-top: 0; }
+  .spec-chapter + .spec-chapter { break-before: page; page-break-before: always; }
   h1, h2, h3, h4, strong, em, a, code, p.small, .c { color: black !important; }
   h2 { background: none !important; border-left: 0; border-bottom: 2px solid black; padding-left: 0; }
   figure.listing, table, th, td, div.box, .plaque { border-color: black !important; }

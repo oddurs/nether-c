@@ -1,0 +1,403 @@
+<!doctype html>
+<!--
+  NETHER C / PUBLIC TERMINAL (read-only)
+  There is no build pipeline, no framework, and no tracker down here.
+  This page was baked by one Python file (site/bake), set in a face
+  drawn by hand (site/font.py), and illustrated without an image library
+  (site/gfx.py). If you are reading the source, you brought your own lamp.
+-->
+<html lang="en" data-lamp="out">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search &amp; index &mdash; Nether C</title>
+<meta name="description" content="Zero-dependency offline search and complete index of the Nether C specification, manual, and releases.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://netherc.org/search.html">
+<link rel="alternate" type="application/atom+xml" title="Nether C releases" href="feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nether C">
+<meta property="og:title" content="Search &amp; index &mdash; Nether C">
+<meta property="og:description" content="Zero-dependency offline search and complete index of the Nether C specification, manual, and releases.">
+<meta property="og:url" content="https://netherc.org/search.html">
+<meta property="og:image" content="https://netherc.org/gfx/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nether C. A C dialect in which nothing runs. The program has already run; you read what is left of it.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="nether.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="nether-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="nether.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+/* Before paint, so nothing flashes. The lamp is out by default: the nether is
+   unlit, and seeing anything down here is something you choose to do. */
+try {
+  var lit = localStorage.getItem("nc-lamp") === "lit";
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (lit) document.documentElement.setAttribute("data-lamp", "lit");
+  if (lit || reduced) document.documentElement.setAttribute("data-img-pending", "");
+} catch (e) {}
+</script>
+</head>
+<body class="terminal">
+
+<a class="skip" href="#main">Skip to the text</a>
+
+<div class="terminal-title"><span>NETHER C / PUBLIC TERMINAL</span><span>v0.3.0 &middot; READ ONLY</span></div>
+<header class="terminal-header">
+<pre class="sign" role="img" aria-label="Nether C">
+█   █ █████ █████ █   █ █████ ████     ████
+██  █ █       █   █   █ █     █   █   █
+█ █ █ ████    █   █████ ████  ████    █
+█  ██ █       █   █   █ █     █  █    █
+█   █ █████   █   █   █ █████ █   █    ████
+</pre>
+<p class="tagline">a C dialect in which <em>nothing runs</em><span class="cursor" aria-hidden="true">_</span></p>
+
+</header>
+
+<nav class="bar" aria-label="Primary"><a href="index.html">front desk</a><a href="manual/index.html">manual</a><a href="spec/index.html">spec</a><a href="releases.html">releases</a><a href="specimen.html">the face</a><a href="https://github.com/oddurs/nether-c" target="_blank" rel="noreferrer noopener">source</a><a href="https://github.com/oddurs/nether-c/blob/main/ROADMAP.md" target="_blank" rel="noreferrer noopener">roadmap</a><button class="lamp" type="button" data-lamp-toggle title="The nether is unlit by default. Carrying a lamp is optional.">lamp: <span data-lamp-state>out</span></button></nav>
+
+<div class="terminal-workspace">
+<aside class="directory">
+<details open class="directory-drawer">
+<summary>Directory</summary>
+<nav class="contents" aria-label="Index contents"><p>index</p><ol role="list"><li><a href="#index-spec"><span class="dir-num">01</span><span>Specification</span></a></li><li><a href="#index-manual"><span class="dir-num">02</span><span>Manual</span></a></li><li><a href="#index-releases"><span class="dir-num">03</span><span>Releases</span></a></li></ol></nav>
+<p class="directory-note">You are here.<br>Here is below.</p>
+</details>
+</aside>
+<div class="reading-pane">
+<div class="pane-title"><span>search</span><span aria-hidden="true">[text]</span></div>
+<main id="main" tabindex="-1">
+<p class="c meta-bar"><span>DESK 04 / INDEX</span> <span>OFFLINE</span> <span>ZERO EXTERNAL REQUESTS</span></p><h1>Search &amp; index</h1><p>Filter every heading across the specification, manual, and release archive locally in this tab. Nothing is sent anywhere.</p><noscript><p class="small">JavaScript is off. Browse every specification section, manual chapter, and release below, or use your browser's find-in-page.</p></noscript><section id="search-panel" class="search-panel" aria-label="Offline search" hidden><form id="search-form" class="search-form" role="search"><label for="search-input">Search index</label><div class="search-row"><input id="search-input" class="search-input" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="orpheus, stratum 7, graft, canonical"><button id="search-clear" class="btn" type="button" hidden>Clear</button></div><div class="search-filters" role="group" aria-label="Filter by document"><button type="button" class="search-filter" data-scope="all" aria-pressed="true">All</button><button type="button" class="search-filter" data-scope="spec" aria-pressed="false">Spec</button><button type="button" class="search-filter" data-scope="manual" aria-pressed="false">Manual</button><button type="button" class="search-filter" data-scope="release" aria-pressed="false">Releases</button></div></form><p id="search-status" class="search-status" role="status" aria-live="polite"></p><ol id="search-results" class="search-results" hidden></ol></section><section id="static-index"><h2 id="index-spec"><a href="#index-spec">Specification (12 sections)</a></h2><p class="small">Also available as a <a href="spec/all.html">single-page / print edition</a>.</p><ul><li><a href="spec/00-overview.html">&sect;00 Overview</a> <span class="c">(depth 0)</span></li><li><a href="spec/01-strata.html">&sect;01 The strata</a> <span class="c">(depth 3)</span></li><li><a href="spec/02-calculus.html">&sect;02 The calculus of depth</a> <span class="c">(depth 3)</span></li><li><a href="spec/03-lexical.html">&sect;03 Lexical structure</a> <span class="c">(depth 0)</span></li><li><a href="spec/04-grammar.html">&sect;04 Grammar</a> <span class="c">(depth 5)</span></li><li><a href="spec/05-types.html">&sect;05 Types and the data model</a> <span class="c">(depth 0)</span></li><li><a href="spec/06-evaluation.html">&sect;06 Burial, holes and replay</a> <span class="c">(depth 5)</span></li><li><a href="spec/07-ledger.html">&sect;07 The ledger</a> <span class="c">(depth 5)</span></li><li><a href="spec/08-rites.html">&sect;08 The rites</a> <span class="c">(depth 0)</span></li><li><a href="spec/09-prelude.html">&sect;09 The prelude</a> <span class="c">(depth 8)</span></li><li><a href="spec/10-glossary.html">&sect;10 Glossary</a> <span class="c">(depth 0)</span></li><li><a href="spec/90-rationale.html">&sect;90 Rationale</a> <span class="c">(depth 0)</span></li></ul><h2 id="index-manual"><a href="#index-manual">Manual (10 chapters)</a></h2><ul><li><a href="manual/00-a-way-in.html">00 A way in</a> &mdash; An empty directory, one binary, and no daemon.</li><li><a href="manual/01-the-first-burial.html">01 The first burial</a> &mdash; A deposit is not a print.</li><li><a href="manual/02-a-name-that-holds.html">02 A name that holds</a> &mdash; The name is the thing.</li><li><a href="manual/03-the-hole.html">03 The hole</a> &mdash; What the world has not said is written down as a question.</li><li><a href="manual/04-the-grant.html">04 The grant</a> &mdash; A capability is given, never ambient.</li><li><a href="manual/05-the-witness.html">05 The witness</a> &mdash; What the world said is kept beside what it made.</li><li><a href="manual/06-two-worlds.html">06 Two worlds</a> &mdash; One burial, as many worlds as you like.</li><li><a href="manual/07-the-replay.html">07 The replay</a> &mdash; A replay is a question about the past, not a second run.</li><li><a href="manual/08-the-orpheus-rule.html">08 The Orpheus rule</a> &mdash; You may carry a value up; you must go back down to look at it.</li><li><a href="manual/09-where-to-go-from-here.html">09 Where to go from here</a> &mdash; The rest of the map: the spec, graft, and the Necropolis.</li></ul><h2 id="index-releases"><a href="#index-releases">Releases</a></h2><p class="small">Subscribe via the <a href="feed.xml">Atom release feed</a>.</p><ul><li><a href="releases.html#v0-3-0">v0.3.0</a> &mdash; 2026-11-26</li><li><a href="releases.html#v0-2-0">v0.2.0</a> &mdash; 2026-09-17</li><li><a href="releases.html#v0-1-0">v0.1.0</a> &mdash; 2026-09-14</li></ul></section><script>
+(function () {
+  var panel = document.getElementById("search-panel");
+  var form = document.getElementById("search-form");
+  var input = document.getElementById("search-input");
+  var clearBtn = document.getElementById("search-clear");
+  var status = document.getElementById("search-status");
+  var list = document.getElementById("search-results");
+  var fallback = document.getElementById("static-index");
+  var filters = document.querySelectorAll(".search-filter[data-scope]");
+  if (!panel || !input || !status || !list || !fallback) return;
+  panel.hidden = false;
+  var scope = "all";
+  var index = null;
+  var loading = null;
+  var KIND_LABEL = { spec: "spec", manual: "manual", release: "release" };
+
+  function loadIndex() {
+    if (index) return Promise.resolve(index);
+    if (loading) return loading;
+    status.textContent = "Loading offline index...";
+    loading = fetch("search-index.json")
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        index = data.map(function (entry) {
+          return {
+            kind: entry.kind,
+            section: entry.section,
+            title: entry.title,
+            path: entry.path,
+            anchor: entry.anchor,
+            snippet: entry.snippet,
+            titleLow: (entry.title || "").toLowerCase(),
+            secLow: (entry.section || "").toLowerCase(),
+            snipLow: (entry.snippet || "").toLowerCase(),
+            haystack: ((entry.section || "") + " " + (entry.title || "") + " " + (entry.snippet || "") + " " + (entry.path || "")).toLowerCase()
+          };
+        });
+        return index;
+      })
+      .catch(function () {
+        status.textContent = "Offline index unavailable over this protocol. Browse the full index below.";
+        loading = null;
+        return null;
+      });
+    return loading;
+  }
+
+  function appendHighlighted(target, text, terms) {
+    if (!text) return;
+    if (!terms.length) { target.textContent = text; return; }
+    var low = text.toLowerCase();
+    var pos = 0;
+    while (pos < text.length) {
+      var bestIdx = -1;
+      var bestLen = 0;
+      for (var i = 0; i < terms.length; i++) {
+        var idx = low.indexOf(terms[i], pos);
+        if (idx !== -1 && (bestIdx === -1 || idx < bestIdx || (idx === bestIdx && terms[i].length > bestLen))) {
+          bestIdx = idx;
+          bestLen = terms[i].length;
+        }
+      }
+      if (bestIdx === -1) {
+        target.appendChild(document.createTextNode(text.slice(pos)));
+        break;
+      }
+      if (bestIdx > pos) {
+        target.appendChild(document.createTextNode(text.slice(pos, bestIdx)));
+      }
+      var mark = document.createElement("mark");
+      mark.textContent = text.slice(bestIdx, bestIdx + bestLen);
+      target.appendChild(mark);
+      pos = bestIdx + bestLen;
+    }
+  }
+
+  function runSearch() {
+    var raw = (input.value || "").trim();
+    clearBtn.hidden = !raw;
+    if (!raw && scope === "all") {
+      list.replaceChildren();
+      list.hidden = true;
+      fallback.hidden = false;
+      status.textContent = index ? (index.length + " indexed headings ready.") : "Type to filter the specification, manual, and releases.";
+      return;
+    }
+    loadIndex().then(function (entries) {
+      if (!entries) return;
+      var low = raw.toLowerCase();
+      var terms = low ? low.split(/\s+/).filter(Boolean) : [];
+      var hits = [];
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (scope !== "all" && e.kind !== scope) continue;
+        var ok = true;
+        var score = 0;
+        if (terms.length) {
+          if (e.titleLow.indexOf(low) !== -1) score += 40;
+          if (e.snipLow.indexOf(low) !== -1) score += 15;
+          for (var j = 0; j < terms.length; j++) {
+            var t = terms[j];
+            if (e.haystack.indexOf(t) === -1) { ok = false; break; }
+            if (e.secLow.indexOf(t) !== -1) score += 25;
+            if (e.titleLow.indexOf(t) !== -1) score += 15;
+            if (e.snipLow.indexOf(t) !== -1) score += 5;
+          }
+        }
+        if (ok) hits.push({ entry: e, score: score, order: i });
+      }
+      if (terms.length) {
+        hits.sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+      }
+      list.replaceChildren();
+      var limit = 40;
+      var shown = hits.slice(0, limit);
+      var frag = document.createDocumentFragment();
+      for (var k = 0; k < shown.length; k++) {
+        var item = shown[k].entry;
+        var li = document.createElement("li");
+        li.className = "search-result";
+        var head = document.createElement("div");
+        head.className = "search-result-head";
+        var link = document.createElement("a");
+        link.href = item.anchor ? (item.path + "#" + item.anchor) : item.path;
+        appendHighlighted(link, item.title, terms);
+        var meta = document.createElement("span");
+        meta.className = "search-result-meta";
+        meta.textContent = (KIND_LABEL[item.kind] || item.kind) + " · " + item.section;
+        head.appendChild(link);
+        head.appendChild(meta);
+        li.appendChild(head);
+        if (item.snippet) {
+          var p = document.createElement("p");
+          p.className = "search-result-snippet";
+          appendHighlighted(p, item.snippet, terms);
+          li.appendChild(p);
+        }
+        frag.appendChild(li);
+      }
+      list.appendChild(frag);
+      list.hidden = shown.length === 0;
+      fallback.hidden = true;
+      if (!hits.length) {
+        status.textContent = "No matches in the index.";
+      } else if (hits.length > limit) {
+        status.textContent = "Showing " + limit + " of " + hits.length + " matches.";
+      } else {
+        status.textContent = hits.length + (hits.length === 1 ? " match." : " matches.");
+      }
+    });
+  }
+
+  form.addEventListener("submit", function (ev) { ev.preventDefault(); runSearch(); });
+  input.addEventListener("input", runSearch);
+  clearBtn.addEventListener("click", function () {
+    input.value = "";
+    scope = "all";
+    filters.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.scope === "all" ? "true" : "false");
+    });
+    runSearch();
+    input.focus();
+  });
+  filters.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      scope = btn.dataset.scope || "all";
+      filters.forEach(function (other) {
+        other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+      });
+      runSearch();
+    });
+  });
+
+  var params = new URLSearchParams(location.search);
+  var initial = params.get("q");
+  if (initial) {
+    input.value = initial;
+    runSearch();
+  } else {
+    loadIndex().then(function (entries) {
+      if (entries && !input.value && scope === "all") {
+        status.textContent = entries.length + " indexed headings ready.";
+      }
+    });
+  }
+})();
+</script>
+</main>
+</div>
+</div>
+
+<div class="terminal-status"><span>END OF BUFFER</span><a href="#main">Back to text ^</a></div>
+
+<footer>
+<p>Nether C is in the <strong>public domain</strong>.
+Take it. It was always there.</p>
+<div class="badges">
+<img src="gfx/badge-norun.gif" data-dark-src="gfx/badge-norun.gif" data-lit-src="gfx/badge-norun-lit.gif" data-still width="88" height="31" alt="There is no run">
+<img src="gfx/badge-unlit.gif" data-dark-src="gfx/badge-unlit.gif" data-lit-src="gfx/badge-unlit-lit.gif" data-still width="88" height="31" alt="Best viewed unlit">
+<img src="gfx/badge-handmade.gif" data-dark-src="gfx/badge-handmade.gif" data-lit-src="gfx/badge-handmade-lit.gif" data-still width="88" height="31" alt="Zero web libraries, from scratch">
+<img src="gfx/badge-80col.gif" data-dark-src="gfx/badge-80col.gif" data-lit-src="gfx/badge-80col-lit.gif" data-still width="88" height="31" alt="80 columns">
+<img src="gfx/badge-decay.gif" data-dark-src="gfx/badge-decay.gif" data-lit-src="gfx/badge-decay-lit.gif" data-still width="88" height="31" alt="The core only decays">
+<img src="gfx/badge-public.gif" data-dark-src="gfx/badge-public.gif" data-lit-src="gfx/badge-public-lit.gif" data-still width="88" height="31" alt="Public domain, take it">
+<img src="gfx/badge-cookies.gif" data-dark-src="gfx/badge-cookies.gif" data-lit-src="gfx/badge-cookies-lit.gif" data-still width="88" height="31" alt="Zero cookies, one lamp">
+<img src="gfx/badge-noascend.gif" data-dark-src="gfx/badge-noascend.gif" data-lit-src="gfx/badge-noascend-lit.gif" data-still width="88" height="31" alt="No ascend, one way down">
+</div>
+
+<div class="counter">
+  <span>the world still owes</span>
+  <img src="gfx/counter.gif" data-dark-src="gfx/counter.gif" data-lit-src="gfx/counter-lit.gif" data-still width="84" height="26" alt="Holes still owed, counted off the board">
+  <span>holes</span>
+</div>
+
+<p class="center">Every graphic on this site is drawn by
+<a href="https://github.com/oddurs/nether-c/blob/main/site/gfx.py">site/gfx.py</a>,
+which contains a GIF89a encoder, an LZW compressor and a 5&times;7 bitmap font.
+There is no image library in this repository. There is not going to be one.</p>
+<p><a href="https://netherc.org">netherc.org</a> &middot; <a href="releases.html">releases</a> &middot; <a href="search.html">search</a> &middot; <a href="https://github.com/oddurs/nether-c/blob/main/SECURITY.md">security</a> &middot; <a href="https://github.com/oddurs/nether-c/blob/main/ROADMAP.md">roadmap</a> &middot; <a href="specimen.html">the face</a> &middot; <a href="https://github.com/oddurs/nether-c">source</a></p>
+</footer>
+
+<script>
+/* The whole of the site's JavaScript. */
+(function () {
+  var directory = document.querySelector(".directory-drawer");
+  var narrow = window.matchMedia("(max-width: 1050px)");
+  function syncDirectory() {
+    if (directory) directory.open = !narrow.matches;
+  }
+  syncDirectory();
+  narrow.addEventListener("change", syncDirectory);
+  if (directory) {
+    directory.addEventListener("click", function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest("a") : null;
+      if (link && narrow.matches) {
+        var href = link.getAttribute("href") || "";
+        if (href.indexOf("#") !== -1) directory.open = false;
+      }
+    });
+  }
+  var root = document.documentElement;
+  var btn = document.querySelector("[data-lamp-toggle]");
+  var label = document.querySelector("[data-lamp-state]");
+  var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function paintImages() {
+    var lit = root.getAttribute("data-lamp") === "lit";
+    document.querySelectorAll("img[data-dark-src], img[data-still]").forEach(function (img) {
+      var base = img.dataset.darkSrc || img.getAttribute("data-base-src") || img.getAttribute("src");
+      if (!img.dataset.darkSrc && !img.hasAttribute("data-base-src") && base) {
+        img.setAttribute("data-base-src", base);
+      }
+      var src = (lit && img.dataset.litSrc) ? img.dataset.litSrc : base;
+      if (!src) return;
+      if (motion.matches && img.hasAttribute("data-still")) {
+        src = src.replace(/(-still)?\.gif$/, "-still.gif");
+      }
+      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+    });
+    root.removeAttribute("data-img-pending");
+  }
+  function paint() {
+    var lit = root.getAttribute("data-lamp") === "lit";
+    if (label) label.textContent = lit ? "lit" : "out";
+    if (btn) btn.setAttribute("aria-pressed", lit ? "true" : "false");
+    paintImages();
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var lit = root.getAttribute("data-lamp") === "lit";
+      root.setAttribute("data-lamp", lit ? "out" : "lit");
+      try { localStorage.setItem("nc-lamp", lit ? "out" : "lit"); } catch (e) {}
+      paint();
+    });
+  }
+  paint();
+  motion.addEventListener("change", paintImages);
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    var listings = document.querySelectorAll("figure.listing");
+    if (listings.length) {
+      var live = document.createElement("span");
+      live.className = "sr-only";
+      live.setAttribute("role", "status");
+      live.setAttribute("aria-live", "polite");
+      document.body.appendChild(live);
+      listings.forEach(function (fig) {
+        var cap = fig.querySelector("figcaption");
+        var code = fig.querySelector("pre code");
+        if (!cap || !code) return;
+        var copyBtn = document.createElement("button");
+        copyBtn.className = "copy-btn";
+        copyBtn.type = "button";
+        copyBtn.textContent = "copy";
+        var timer = null;
+        copyBtn.addEventListener("click", function () {
+          var raw = (code.textContent || "").replace(/\n$/, "");
+          var text = raw;
+          if (code.querySelector("span.p")) {
+            var cmds = raw.split("\n").filter(function (line) {
+              return /^\s*\$ /.test(line);
+            }).map(function (line) {
+              return line.replace(/^\s*\$ /, "");
+            });
+            if (cmds.length) text = cmds.join("\n");
+          }
+          navigator.clipboard.writeText(text).then(function () {
+            if (timer) clearTimeout(timer);
+            copyBtn.setAttribute("data-copied", "");
+            copyBtn.textContent = "copied";
+            live.textContent = "";
+            live.textContent = "Copied to clipboard.";
+            timer = setTimeout(function () {
+              copyBtn.removeAttribute("data-copied");
+              copyBtn.textContent = "copy";
+              timer = null;
+            }, 1600);
+          }, function () {});
+        });
+        cap.appendChild(copyBtn);
+      });
+    }
+  }
+})();
+</script>
+
+</body>
+</html>

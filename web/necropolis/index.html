@@ -28,6 +28,12 @@
 <main>
   <details class="nc-source">
     <summary>Edit source and bury again</summary>
+    <div class="nc-examples" role="group" aria-label="Guided examples">
+      <button type="button" class="nc-example" data-example="disk-hole">Disk hole (default)</button>
+      <button type="button" class="nc-example" data-example="pure-deposit">Pure deposit</button>
+      <button type="button" class="nc-example" data-example="orpheus-refusal">Orpheus refusal</button>
+      <button type="button" class="nc-example" data-example="loop-fold">Loop fold</button>
+    </div>
     <label for="source">Nether C source</label>
     <textarea id="source" spellcheck="false">// A browser holds no disk. Expect one deposit and one unanswered hole.
 Bytes@3 src = must(descend disk { read("main.nc") });
@@ -40,7 +46,10 @@ U0 note()
 demand note();
 demand src;
 </textarea>
-    <button id="bury" type="button">Bury source</button>
+    <div class="nc-source-actions">
+      <button id="bury" type="button">Bury source</button>
+      <button id="share" type="button">Copy link</button>
+    </div>
   </details>
   <div class="nc-state"><p id="state" role="status" aria-live="polite">Preparing the first burial…</p>
     <button id="cancel" type="button" hidden>Cancel burial</button></div>
