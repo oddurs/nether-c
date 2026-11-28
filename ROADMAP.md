@@ -483,7 +483,7 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 
 ## Unscheduled
 
-`##########` 100% · 31 of 31 done
+`##########` 100% · 32 of 32 done
 
 ### buried
 
@@ -518,4 +518,5 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 - [x] [`0336`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0336-website-conceptual-arc-copy-clarity-and-page-structure.md) Website conceptual arc, copy clarity, and page structure <sup>chore · p1 · 0</sup>
 - [x] [`0337`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0337-cli-doctrinal-refusals-and-tooling-voice.md) CLI doctrinal refusals and tooling voice <sup>chore · p1 · 0</sup>
 - [x] [`0338`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0338-site-and-necropolis-personality-touches.md) Site and Necropolis personality touches <sup>chore · p1 · 0</sup>
+- [x] [`0339`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0339-editor-grammars-shell-completions-man-page-and-release-packaging.md) Editor grammars, shell completions, man page, and release packaging <sup>feature · p1 · 0</sup>
 

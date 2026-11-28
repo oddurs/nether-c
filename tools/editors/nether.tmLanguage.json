@@ -1,0 +1,197 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Nether C",
+  "scopeName": "source.nether",
+  "fileTypes": [
+    "nc"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#cairns"
+    },
+    {
+      "include": "#strata"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#refusals"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.nether",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.nether",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.bytes.nether",
+          "begin": "\\b(b)\"",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.nether"
+            }
+          },
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.nether",
+              "match": "\\\\(?:[ntr0\\\\\"]|u\\{[0-9a-fA-F]+\\}|x[0-9a-fA-F]{2})"
+            },
+            {
+              "name": "invalid.illegal.escape.nether",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.nether",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.nether",
+              "match": "\\\\(?:[ntr0\\\\\"]|u\\{[0-9a-fA-F]+\\})"
+            },
+            {
+              "name": "invalid.illegal.escape.nether",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "cairns": {
+      "patterns": [
+        {
+          "name": "constant.other.cairn.nether",
+          "match": "#[0-9a-f]+\\b"
+        }
+      ]
+    },
+    "strata": {
+      "patterns": [
+        {
+          "name": "storage.modifier.stratum.nether",
+          "match": "@\\s*\\{[1-8](?:\\s*,\\s*[1-8])+\\}"
+        },
+        {
+          "name": "storage.modifier.stratum.nether",
+          "match": "@\\s*[0-8]\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.nether",
+          "match": "\\b0x[0-9a-fA-F][0-9a-fA-F_]*\\b"
+        },
+        {
+          "name": "constant.numeric.binary.nether",
+          "match": "\\b0b[01][01_]*\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.nether",
+          "match": "\\b[0-9][0-9_]*\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "\\b(descend)\\s+(disk!|net!|(?:store|env|disk|net|entropy|unrecorded)\\b)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.rite.nether"
+            },
+            "2": {
+              "name": "support.constant.capability.nether"
+            }
+          }
+        },
+        {
+          "name": "keyword.control.nether",
+          "match": "\\b(?:if|else|while|for|return|break|continue)\\b"
+        },
+        {
+          "name": "keyword.other.rite.nether",
+          "match": "\\b(?:demand|descend|seal|shade|look|opaque)\\b"
+        },
+        {
+          "name": "storage.type.nether",
+          "match": "\\b(?:struct|typedef)\\b"
+        },
+        {
+          "name": "keyword.other.reserved.nether",
+          "match": "\\bsizeof\\b"
+        },
+        {
+          "name": "constant.language.boolean.nether",
+          "match": "\\b(?:true|false)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.nether",
+          "match": "\\b(?:U0|I64|Bool|Str|Bytes|Cairn|Shade|Answer|Refusal)\\b"
+        }
+      ]
+    },
+    "refusals": {
+      "patterns": [
+        {
+          "name": "support.constant.refusal.nether",
+          "match": "\\b(?:absent|denied|malformed|unreachable|exhausted|conflict)\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.nether",
+          "match": "<<=|>>=|->|<<|>>|==|!=|<=|>=|&&|\\|\\||\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[+\\-*/%!~&|^=<>]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.nether",
+          "match": "[{}\\[\\]();,.]"
+        }
+      ]
+    }
+  }
+}

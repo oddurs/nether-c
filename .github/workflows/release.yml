@@ -124,9 +124,11 @@ jobs:
       - name: Archive it
         run: |
           name="nether-${GITHUB_REF_NAME}-${{ matrix.target }}"
-          mkdir -p "dist/$name"
+          mkdir -p "dist/$name/man" "dist/$name/completions"
           cp "target/${{ matrix.target }}/release/nether" "dist/$name/"
           cp README.md LICENSE CHANGELOG.md "dist/$name/"
+          cp tools/man/nether.1 "dist/$name/man/nether.1"
+          cp tools/completions/nether.bash tools/completions/_nether tools/completions/nether.fish "dist/$name/completions/"
           python3 - "$name" <<'PY'
           import gzip, os, sys, tarfile
           name = sys.argv[1]
