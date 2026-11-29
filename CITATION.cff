@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you cite Nether C, please use the metadata in this file."
 title: "Nether C"
-version: "0.3.0"
-date-released: "2026-11-26"
+version: "0.4.0"
+date-released: "2026-11-29"
 type: software
 license: Unlicense
 url: "https://netherc.org"

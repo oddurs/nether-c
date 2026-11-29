@@ -17,6 +17,46 @@ With one exception. There is no `run`. There is not going to be a `run`.
 
 Nothing yet.
 
+## [0.4.0] - 2026-11-29
+
+### CLI, editor grammars, completions, and packaging
+
+- Added doctrinal verb refusals (`exec`, `ascend`, `print`, and
+  `undo`/`edit`/`delete`/`mutate` alongside frozen `run`, all exiting 64) and
+  aligned CLI and tooling help text, while reducing `crates/` by 7 lines and
+  lowering `.decay-ceiling` to `17,328`.
+- Added Vim/Neovim filetype detection and syntax highlighting
+  (`tools/vim/ftdetect/nether.vim`, `tools/vim/syntax/nether.vim`) and a
+  TextMate grammar (`tools/editors/nether.tmLanguage.json`).
+- Added shell completions for bash, zsh, and fish (`tools/completions/`), the
+  `nether(1)` manual page (`tools/man/nether.1`), and `CITATION.cff`, and
+  bundled `man/nether.1` and `completions/*` into release tarballs.
+
+### Portable conformance suite and worked examples
+
+- Added the language-agnostic conformance suite in `conformance/`: 57 frozen
+  §7.1/§7.1.1/§7.2/§7.3.1 canonical encoding and tamper vectors under
+  `netherc/cairn/v4\x00`, 9 black-box CLI cases, and the zero-dependency
+  `conformance/run --bin` runner wired into `scripts/task test`.
+- Added four worked `.nc` programs in `examples/` (`hello-deposit.nc`,
+  `two-worlds-config.nc`, `graft-pipeline.nc`, `orpheus-boundary.nc`), all
+  verified end-to-end by `conformance/run`.
+
+### Site, live Necropolis, and face
+
+- Published the WebAssembly Necropolis live at `https://netherc.org/necropolis/`
+  from `.github/workflows/pages.yml` (built on publish, never committed), with
+  four one-click guided examples and `#src=` base64url link sharing.
+- Added deterministic `site/releases.html`, an Atom 1.0 release feed
+  (`site/feed.xml`), `site/sitemap.xml`, `site/robots.txt`, a single-page
+  printable specification (`site/spec/all.html`), and offline client-side search
+  (`site/search.html` and `site/search-index.json`) with a static no-JS
+  fallback.
+- Clarified the front-page conceptual arc, visual rhythm, and secondary desk
+  pages, and added handmade 88x31 badges and bureau terminal details.
+- Restored missing stems, serifs, and symmetry across bold Nether 8 glyphs and
+  added automated bold-glyph checks to `site/font.py`.
+
 ## [0.3.0] - 2026-11-26
 
 ### Mechanized metatheory and differential checking
