@@ -486,7 +486,7 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 
 ## Unscheduled
 
-`##########` 100% · 34 of 34 done
+`##########` 100% · 35 of 35 done
 
 ### buried
 
@@ -524,4 +524,5 @@ Mechanized claims about a stated calculus, plus measured correspondence with Rus
 - [x] [`0339`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0339-editor-grammars-shell-completions-man-page-and-release-packaging.md) Editor grammars, shell completions, man page, and release packaging <sup>feature · p1 · 0</sup>
 - [x] [`0340`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0340-portable-conformance-suite-harness-and-worked-examples.md) Portable conformance suite harness and worked examples <sup>feature · p1 · 0</sup>
 - [x] [`0341`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0341-live-necropolis-on-pages-feeds-offline-search-and-printable-spec.md) Live Necropolis on Pages, feeds, offline search, and printable spec <sup>feature · p1 · 0</sup>
+- [x] [`0342`](https://github.com/oddurs/nether-c/blob/main/cairn/items/0342-prepare-v0-4-0-changelog-release-metadata-and-site-bake.md) Prepare v0.4.0 changelog, release metadata, and site bake <sup>chore · p2</sup>
 
